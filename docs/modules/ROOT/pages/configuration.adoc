@@ -149,8 +149,8 @@ https://github.com/eclipse-vertx/vert.x/issues/5253[eclipse-vertx/vert.x#5253].
 
 Vert.x adds request trailers on its `master` branch, in commit
 https://github.com/eclipse-vertx/vert.x/commit/78dd61468[78dd61468]. The change is expected in
-Vert.x 5.3.0. Vert.x 4 does not get it, and Quarkus 3 uses Vert.x 4. The extension can support
-`checksum-trailer` only when it moves to a Quarkus version that uses Vert.x 5.3 or later.
+Vert.x 5.3.0. Quarkus 4.0 uses Vert.x 5.2. The extension can support `checksum-trailer` only on a
+Quarkus version that uses Vert.x 5.3 or later.
 
 Until then, clients must send `Upload-Checksum` as a request header. The server fully supports this.
 

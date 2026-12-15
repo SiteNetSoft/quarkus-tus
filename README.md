@@ -126,8 +126,10 @@ Read the [full documentation](docs/modules/ROOT/pages/index.adoc) for detailed g
 
 | Extension Version | Quarkus Version | Java Version |
 |---|---|---|
-| 1.0.0 | 3.40.1 | 25 |
+| 1.0.0 | 4.0 or later (tested with 4.0.2) | 25 |
 | 0.1.0 | 3.38.0 | 25 |
+
+Version 1.0.0 requires Quarkus 4.0 or later. It does not support Quarkus 3.
 
 ### Stability
 

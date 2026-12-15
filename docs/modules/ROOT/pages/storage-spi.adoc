@@ -149,7 +149,7 @@ public class S3UploadStore implements UploadStore {
         // S3 needs a content length per part; expectedLength is -1 for chunked bodies, in
         // which case a real store would fall back to buffering that one chunk.
         AsyncRequestBody body = AsyncRequestBody.fromPublisher(
-                AdaptersToFlow.publisher(data.map(b -> b.getByteBuf().nioBuffer())));
+                AdaptersToFlow.publisher(data.map(b -> java.nio.ByteBuffer.wrap(b.getBytes()))));
         return Uni.createFrom().completionStage(s3.uploadPart(uploadPartRequest(id, offset, expectedLength), body))
                 .invoke(resp -> rememberPendingEtag(id, offset, resp.eTag()))
                 .replaceWith(expectedLength);

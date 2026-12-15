@@ -35,7 +35,7 @@ A Quarkus extension implementing the https://tus.io/protocols/resumable-upload[T
 == Prerequisites
 
 * Java 25+
-* Quarkus {quarkus-version}+
+* Quarkus 4.0 or later. The tests use Quarkus {quarkus-version}. The extension does not support Quarkus 3.
 
 == Installation
 
