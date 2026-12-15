@@ -52,3 +52,10 @@ replay_pid*.log
 
 # Documentation site tooling (docs/site)
 docs/site/node_modules/
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
