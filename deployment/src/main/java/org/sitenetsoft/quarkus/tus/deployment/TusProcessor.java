@@ -1,40 +1,41 @@
 package org.sitenetsoft.quarkus.tus.deployment;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.sitenetsoft.quarkus.tus.runtime.TusMethodOverrideFilter;
+import org.sitenetsoft.quarkus.tus.runtime.TusResumableResponseFilter;
+import org.sitenetsoft.quarkus.tus.runtime.TusUploadAuthorizer;
+import org.sitenetsoft.quarkus.tus.runtime.TusUploadResource;
+import org.sitenetsoft.quarkus.tus.runtime.UploadConcatenator;
+import org.sitenetsoft.quarkus.tus.runtime.UploadEvents;
+import org.sitenetsoft.quarkus.tus.runtime.UploadExpirationScheduler;
+import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
+import org.sitenetsoft.quarkus.tus.runtime.UploadWriter;
+import org.sitenetsoft.quarkus.tus.runtime.auth.TusAuthFilter;
+import org.sitenetsoft.quarkus.tus.runtime.config.TusBuildTimeConfig;
+import org.sitenetsoft.quarkus.tus.runtime.event.*;
+import org.sitenetsoft.quarkus.tus.runtime.health.TusHealthCheck;
+import org.sitenetsoft.quarkus.tus.runtime.metrics.TusMetricsService;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadProgress;
+import org.sitenetsoft.quarkus.tus.runtime.ratelimit.TusRateLimitFilter;
+import org.sitenetsoft.quarkus.tus.runtime.ratelimit.TusRateLimitService;
+import org.sitenetsoft.quarkus.tus.runtime.sse.TusProgressResource;
+import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseEventBridge;
+import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseResource;
+import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseService;
+import org.sitenetsoft.quarkus.tus.runtime.store.LocalFileUploadStore;
+
 import io.quarkus.arc.deployment.AdditionalBeanBuildItem;
+import io.quarkus.deployment.Capabilities;
+import io.quarkus.deployment.Capability;
 import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.AdditionalIndexedClassesBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
-import io.quarkus.deployment.Capabilities;
-import io.quarkus.deployment.Capability;
 import io.quarkus.runtime.configuration.ConfigurationException;
-import org.sitenetsoft.quarkus.tus.runtime.TusMethodOverrideFilter;
-import org.sitenetsoft.quarkus.tus.runtime.TusResumableResponseFilter;
-import org.sitenetsoft.quarkus.tus.runtime.TusUploadAuthorizer;
-import org.sitenetsoft.quarkus.tus.runtime.UploadConcatenator;
-import org.sitenetsoft.quarkus.tus.runtime.UploadEvents;
-import org.sitenetsoft.quarkus.tus.runtime.UploadWriter;
-import org.sitenetsoft.quarkus.tus.runtime.TusUploadResource;
-import org.sitenetsoft.quarkus.tus.runtime.UploadExpirationScheduler;
-import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
-import org.sitenetsoft.quarkus.tus.runtime.auth.TusAuthFilter;
-import org.sitenetsoft.quarkus.tus.runtime.config.TusBuildTimeConfig;
-import org.sitenetsoft.quarkus.tus.runtime.ratelimit.TusRateLimitFilter;
-import org.sitenetsoft.quarkus.tus.runtime.ratelimit.TusRateLimitService;
-import org.sitenetsoft.quarkus.tus.runtime.health.TusHealthCheck;
-import org.sitenetsoft.quarkus.tus.runtime.metrics.TusMetricsService;
-import org.sitenetsoft.quarkus.tus.runtime.sse.TusProgressResource;
-import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseEventBridge;
-import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseResource;
-import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseService;
-import org.sitenetsoft.quarkus.tus.runtime.event.*;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadProgress;
-import org.sitenetsoft.quarkus.tus.runtime.store.LocalFileUploadStore;
-
-import java.util.ArrayList;
-import java.util.List;
 
 class TusProcessor {
 
@@ -70,8 +71,7 @@ class TusProcessor {
                 TusChunkReceivedEvent.class,
                 TusUploadCompletedEvent.class,
                 TusUploadTerminatedEvent.class,
-                TusConcatenationCompletedEvent.class
-        ).methods().fields().build();
+                TusConcatenationCompletedEvent.class).methods().fields().build();
     }
 
     /**
@@ -82,8 +82,8 @@ class TusProcessor {
      */
     @BuildStep
     void indexedJaxRsClasses(TusBuildTimeConfig config,
-                             Capabilities capabilities,
-                             BuildProducer<AdditionalIndexedClassesBuildItem> producer) {
+            Capabilities capabilities,
+            BuildProducer<AdditionalIndexedClassesBuildItem> producer) {
         validateTusPath(config);
 
         List<String> classNames = new ArrayList<>();
@@ -124,8 +124,7 @@ class TusProcessor {
                         LocalFileUploadStore.class,
                         UploadProgressService.class,
                         UploadExpirationScheduler.class,
-                        TusRateLimitService.class
-                )
+                        TusRateLimitService.class)
                 .build();
     }
 
@@ -156,8 +155,7 @@ class TusProcessor {
                         TusSseService.class,
                         TusSseEventBridge.class,
                         TusSseResource.class,
-                        TusProgressResource.class
-                )
+                        TusProgressResource.class)
                 .build();
     }
 

@@ -1,13 +1,6 @@
 package org.sitenetsoft.quarkus.tus.tck;
 
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.vertx.core.buffer.Buffer;
-import org.junit.jupiter.api.Test;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -17,7 +10,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * The {@link UploadStore} contract as executable assertions.
@@ -34,13 +35,22 @@ import static org.junit.jupiter.api.Assertions.*;
  * so without it only offsets are checked.
  * <p>
  * Typical use inside a Quarkus application:
- * <pre>{@code
- * @QuarkusTest
- * class MyStoreContractTest extends AbstractUploadStoreContractTest {
- *     @Inject UploadStore store;
- *     @Override protected UploadStore store() { return store; }
+ *
+ * <pre>
+ * {
+ *     &#64;code
+ *     &#64;QuarkusTest
+ *     class MyStoreContractTest extends AbstractUploadStoreContractTest {
+ *         &#64;Inject
+ *         UploadStore store;
+ *
+ *         @Override
+ *         protected UploadStore store() {
+ *             return store;
+ *         }
+ *     }
  * }
- * }</pre>
+ * </pre>
  */
 public abstract class AbstractUploadStoreContractTest {
 
@@ -145,8 +155,8 @@ public abstract class AbstractUploadStoreContractTest {
     }
 
     protected void assertContent(String id, String expected) {
-        readBytes(id).ifPresent(actual ->
-                assertEquals(expected, new String(actual, StandardCharsets.UTF_8), "stored bytes for " + id));
+        readBytes(id).ifPresent(
+                actual -> assertEquals(expected, new String(actual, StandardCharsets.UTF_8), "stored bytes for " + id));
     }
 
     // ---- records ----

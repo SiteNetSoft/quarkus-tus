@@ -4,5 +4,5 @@ public record TusChunkReceivedEvent(
         String uploadId,
         long chunkSize,
         long newOffset,
-        long totalSize
-) {}
+        long totalSize) {
+}

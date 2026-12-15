@@ -1,6 +1,8 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -9,9 +11,7 @@ import java.net.URI;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 /**
  * SSE endpoint tests (HTTP-only, no CDI injection required).
@@ -51,7 +51,8 @@ abstract class TusSseTestBase {
                             sb.append(line).append("\n");
                         }
                     } else {
-                        if (!sb.isEmpty()) break;
+                        if (!sb.isEmpty())
+                            break;
                         Thread.sleep(100);
                     }
                 }
@@ -95,8 +96,10 @@ abstract class TusSseTestBase {
                     while (System.currentTimeMillis() - start < 4000) {
                         if (reader.ready()) {
                             String line = reader.readLine();
-                            if (line != null) sb.append(line).append("\n");
-                            if (sb.toString().contains("upload-progress")) break;
+                            if (line != null)
+                                sb.append(line).append("\n");
+                            if (sb.toString().contains("upload-progress"))
+                                break;
                         } else {
                             Thread.sleep(100);
                         }
@@ -239,8 +242,10 @@ abstract class TusSseTestBase {
                     while (System.currentTimeMillis() - start < 6000) {
                         if (reader.ready()) {
                             String line = reader.readLine();
-                            if (line != null) sb.append(line).append("\n");
-                            if (sb.toString().contains("\"percentage\": 100")) break;
+                            if (line != null)
+                                sb.append(line).append("\n");
+                            if (sb.toString().contains("\"percentage\": 100"))
+                                break;
                         } else {
                             Thread.sleep(100);
                         }

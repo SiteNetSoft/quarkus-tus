@@ -1,14 +1,15 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import org.junit.jupiter.api.Test;
 import org.sitenetsoft.quarkus.tus.client.runtime.error.TusClientException;
 import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * Coverage for {@link TusClient#unavailable(String)}: the lazy-guard shim the CDI producer returns

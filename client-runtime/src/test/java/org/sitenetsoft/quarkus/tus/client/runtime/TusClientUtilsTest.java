@@ -1,12 +1,12 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import org.junit.jupiter.api.Test;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Map;
 import java.util.TreeMap;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.*;
 
 class TusClientUtilsTest {
 
@@ -36,21 +36,21 @@ class TusClientUtilsTest {
     @Test
     void rejectsMetadataKeyWithSpace() {
         var ex = assertThrows(IllegalArgumentException.class,
-            () -> TusClientUtils.encodeMetadata(Map.of("file name", "test.txt")));
+                () -> TusClientUtils.encodeMetadata(Map.of("file name", "test.txt")));
         assertTrue(ex.getMessage().contains("file name"));
     }
 
     @Test
     void rejectsMetadataKeyWithComma() {
         var ex = assertThrows(IllegalArgumentException.class,
-            () -> TusClientUtils.encodeMetadata(Map.of("a,b", "value")));
+                () -> TusClientUtils.encodeMetadata(Map.of("a,b", "value")));
         assertTrue(ex.getMessage().contains("a,b"));
     }
 
     @Test
     void rejectsMetadataKeyWithNewline() {
         var ex = assertThrows(IllegalArgumentException.class,
-            () -> TusClientUtils.encodeMetadata(Map.of("key\nvalue", "test")));
+                () -> TusClientUtils.encodeMetadata(Map.of("key\nvalue", "test")));
         assertTrue(ex.getMessage().contains("key\nvalue"));
     }
 
@@ -59,13 +59,13 @@ class TusClientUtilsTest {
         var map = new java.util.HashMap<String, String>();
         map.put(null, "value");
         assertThrows(IllegalArgumentException.class,
-            () -> TusClientUtils.encodeMetadata(map));
+                () -> TusClientUtils.encodeMetadata(map));
     }
 
     @Test
     void rejectsEmptyMetadataKey() {
         var ex = assertThrows(IllegalArgumentException.class,
-            () -> TusClientUtils.encodeMetadata(Map.of("", "value")));
+                () -> TusClientUtils.encodeMetadata(Map.of("", "value")));
         assertTrue(ex.getMessage().contains("empty"));
     }
 }

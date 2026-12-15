@@ -1,17 +1,8 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
-import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
-import org.sitenetsoft.quarkus.tus.runtime.store.LocalFileUploadStore;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,9 +15,20 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.junit.jupiter.api.Assertions.*;
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
+import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+import org.sitenetsoft.quarkus.tus.runtime.store.LocalFileUploadStore;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * Edge-case and concurrency tests for TUS upload handling.
@@ -135,10 +137,9 @@ class TusEdgeCaseTest {
                 .statusCode(204);
 
         // Offset is now 4. Writing at 0 again must be refused, not silently applied.
-        assertThrows(OffsetMismatchException.class, () ->
-                        uploadStore.stageChunk(uploadId, 0,
-                                        Multi.createFrom().item(Buffer.buffer("BB")), 2)
-                                .await().atMost(java.time.Duration.ofSeconds(5)),
+        assertThrows(OffsetMismatchException.class, () -> uploadStore.stageChunk(uploadId, 0,
+                Multi.createFrom().item(Buffer.buffer("BB")), 2)
+                .await().atMost(java.time.Duration.ofSeconds(5)),
                 "Staging at a stale offset must fail");
 
         assertEquals(4, Stores.find(uploadStore, uploadId).orElseThrow().getOffset(),
@@ -528,7 +529,8 @@ class TusEdgeCaseTest {
         // Build metadata with many fields close to the 8KB limit
         StringBuilder metadata = new StringBuilder();
         for (int i = 0; i < 19; i++) {
-            if (i > 0) metadata.append(", ");
+            if (i > 0)
+                metadata.append(", ");
             String key = "field" + i;
             // Small base64 value
             String value = java.util.Base64.getEncoder().encodeToString(("val" + i).getBytes());
@@ -549,7 +551,8 @@ class TusEdgeCaseTest {
         // Build metadata with 21 fields (exceeds MAX_METADATA_FIELDS=20)
         StringBuilder metadata = new StringBuilder();
         for (int i = 0; i < 21; i++) {
-            if (i > 0) metadata.append(", ");
+            if (i > 0)
+                metadata.append(", ");
             metadata.append("k").append(i).append(" ").append(
                     java.util.Base64.getEncoder().encodeToString("v".getBytes()));
         }
@@ -815,7 +818,7 @@ class TusEdgeCaseTest {
             String uploadId = extractId(location);
 
             long staged = uploadStore.stageChunk(uploadId, 0,
-                            Multi.createFrom().item(Buffer.buffer(data)), data.length)
+                    Multi.createFrom().item(Buffer.buffer(data)), data.length)
                     .await().atMost(java.time.Duration.ofSeconds(5));
             uploadStore.commitChunk(uploadId, 0, staged).await().atMost(java.time.Duration.ofSeconds(5));
             assertEquals(data.length, staged, "Initial data should be written");

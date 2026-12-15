@@ -1,9 +1,8 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.response.Response;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.security.MessageDigest;
 import java.time.ZonedDateTime;
@@ -12,9 +11,10 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.concurrent.*;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import io.quarkus.test.junit.QuarkusTest;
 
 /**
  * TUS protocol conformance tests organized by spec section.
@@ -158,8 +158,7 @@ class TusProtocolConformanceTest {
                     .header("Upload-Expires", notNullValue())
                     .extract().header("Upload-Expires");
 
-            assertDoesNotThrow(() ->
-                    ZonedDateTime.parse(expires, DateTimeFormatter.RFC_1123_DATE_TIME));
+            assertDoesNotThrow(() -> ZonedDateTime.parse(expires, DateTimeFormatter.RFC_1123_DATE_TIME));
         }
 
         @Test
@@ -650,8 +649,7 @@ class TusProtocolConformanceTest {
                     .extract().header("Upload-Expires");
 
             assertNotNull(expires);
-            assertDoesNotThrow(() ->
-                    ZonedDateTime.parse(expires, DateTimeFormatter.RFC_1123_DATE_TIME));
+            assertDoesNotThrow(() -> ZonedDateTime.parse(expires, DateTimeFormatter.RFC_1123_DATE_TIME));
         }
 
         @Test
@@ -670,8 +668,7 @@ class TusProtocolConformanceTest {
                     .extract().header("Upload-Expires");
 
             assertNotNull(expires);
-            assertDoesNotThrow(() ->
-                    ZonedDateTime.parse(expires, DateTimeFormatter.RFC_1123_DATE_TIME));
+            assertDoesNotThrow(() -> ZonedDateTime.parse(expires, DateTimeFormatter.RFC_1123_DATE_TIME));
         }
 
         @Test

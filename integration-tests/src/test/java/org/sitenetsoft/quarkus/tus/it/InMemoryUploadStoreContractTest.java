@@ -1,15 +1,17 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.TestProfile;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+import java.util.Optional;
+
 import jakarta.inject.Inject;
+
 import org.junit.jupiter.api.Test;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 import org.sitenetsoft.quarkus.tus.tck.AbstractUploadStoreContractTest;
 
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
 
 /**
  * The in-memory store must pass the contract too — it is the proof that a store built on

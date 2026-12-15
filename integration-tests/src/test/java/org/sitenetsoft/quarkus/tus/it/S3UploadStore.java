@@ -1,19 +1,29 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.vertx.core.buffer.Buffer;
+import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Singleton;
-import mutiny.zero.flow.adapters.AdaptersToFlow;
+
 import org.jboss.logging.Logger;
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
 import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStoreException;
+
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.buffer.Buffer;
+import mutiny.zero.flow.adapters.AdaptersToFlow;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.async.AsyncRequestBody;
@@ -22,14 +32,6 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3AsyncClient;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.*;
-
-import java.io.ByteArrayOutputStream;
-import java.net.URI;
-import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * A streaming S3 {@link UploadStore} — the sample that proves the SPI lets bytes flow
@@ -69,10 +71,10 @@ public class S3UploadStore implements UploadStore {
     private String bucket;
 
     private static final class Multipart {
-        String s3UploadId;                          // null once the object exists
+        String s3UploadId; // null once the object exists
         final List<CompletedPart> committedParts = new ArrayList<>();
-        byte[] committedTail = new byte[0];         // committed, not yet a part
-        List<CompletedPart> stagedParts;            // between stage and commit
+        byte[] committedTail = new byte[0]; // committed, not yet a part
+        List<CompletedPart> stagedParts; // between stage and commit
         byte[] stagedTail;
         boolean complete;
     }
@@ -130,11 +132,11 @@ public class S3UploadStore implements UploadStore {
                 // S3 cannot complete a multipart upload with no parts; an empty upload is an
                 // empty object from the start.
                 ? Uni.createFrom().completionStage(s3.putObject(
-                                PutObjectRequest.builder().bucket(bucket).key(id).build(), AsyncRequestBody.empty()))
+                        PutObjectRequest.builder().bucket(bucket).key(id).build(), AsyncRequestBody.empty()))
                         .invoke(() -> mp.complete = true)
                         .replaceWithVoid()
                 : Uni.createFrom().completionStage(s3.createMultipartUpload(
-                                CreateMultipartUploadRequest.builder().bucket(bucket).key(id).build()))
+                        CreateMultipartUploadRequest.builder().bucket(bucket).key(id).build()))
                         .invoke(response -> mp.s3UploadId = response.uploadId())
                         .replaceWithVoid();
         return started
@@ -189,10 +191,10 @@ public class S3UploadStore implements UploadStore {
      * Failures from {@code data} propagate as they are.
      */
     private Uni<byte[]> pump(String id, Multipart mp, byte[] seedTail, int partsSoFar, Multi<Buffer> data,
-                             List<CompletedPart> partsOut, AtomicLong newBytes) {
+            List<CompletedPart> partsOut, AtomicLong newBytes) {
         ByteArrayOutputStream acc = new ByteArrayOutputStream();
         acc.writeBytes(seedTail);
-        int[] nextPart = {partsSoFar + 1};
+        int[] nextPart = { partsSoFar + 1 };
         return data
                 .onItem().transformToUniAndConcatenate(buf -> {
                     acc.writeBytes(buf.getBytes());
@@ -253,9 +255,9 @@ public class S3UploadStore implements UploadStore {
                         .invoke(mp.committedParts::add).replaceWithVoid()
                 : Uni.createFrom().voidItem();
         return tail.chain(() -> Uni.createFrom().completionStage(s3.completeMultipartUpload(
-                        CompleteMultipartUploadRequest.builder().bucket(bucket).key(id).uploadId(mp.s3UploadId)
-                                .multipartUpload(CompletedMultipartUpload.builder().parts(mp.committedParts).build())
-                                .build())))
+                CompleteMultipartUploadRequest.builder().bucket(bucket).key(id).uploadId(mp.s3UploadId)
+                        .multipartUpload(CompletedMultipartUpload.builder().parts(mp.committedParts).build())
+                        .build())))
                 .onFailure(CompletionException.class).transform(Throwable::getCause)
                 .invoke(() -> {
                     mp.complete = true;
@@ -310,13 +312,14 @@ public class S3UploadStore implements UploadStore {
                     finalInfo.setLastActivity(Instant.now());
                 })
                 .onFailure().transform(e -> e instanceof UploadStoreException || e instanceof UploadNotFoundException
-                        ? e : new UploadStoreException("Failed to concatenate into " + finalId, e));
+                        ? e
+                        : new UploadStoreException("Failed to concatenate into " + finalId, e));
     }
 
     private Multi<Buffer> objectBytes(String id) {
         return Uni.createFrom().completionStage(s3.getObject(
-                        GetObjectRequest.builder().bucket(bucket).key(id).build(),
-                        AsyncResponseTransformer.toPublisher()))
+                GetObjectRequest.builder().bucket(bucket).key(id).build(),
+                AsyncResponseTransformer.toPublisher()))
                 .onItem().transformToMulti(publisher -> Multi.createFrom().publisher(AdaptersToFlow.publisher(publisher)))
                 .onItem().transform(bb -> {
                     byte[] bytes = new byte[bb.remaining()];
@@ -339,7 +342,7 @@ public class S3UploadStore implements UploadStore {
                         .replaceWithVoid());
             }
             cleaned = cleaned.chain(() -> Uni.createFrom().completionStage(s3.deleteObject(
-                            DeleteObjectRequest.builder().bucket(bucket).key(id).build()))
+                    DeleteObjectRequest.builder().bucket(bucket).key(id).build()))
                     .replaceWithVoid());
         }
         return cleaned

@@ -1,18 +1,5 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.vertx.core.MultiMap;
-import io.vertx.core.http.HttpClientOptions;
-import io.vertx.core.http.HttpMethod;
-import io.vertx.core.http.RequestOptions;
-import io.vertx.mutiny.core.Vertx;
-import io.vertx.mutiny.core.http.HttpClient;
-import io.vertx.mutiny.core.http.HttpClientResponse;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusProtocolException;
-import org.sitenetsoft.quarkus.tus.client.runtime.model.TusServerCapabilities;
-import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUpload;
-
 import java.net.URI;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -23,6 +10,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusProtocolException;
+import org.sitenetsoft.quarkus.tus.client.runtime.model.TusServerCapabilities;
+import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUpload;
+
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.MultiMap;
+import io.vertx.core.http.HttpClientOptions;
+import io.vertx.core.http.HttpMethod;
+import io.vertx.core.http.RequestOptions;
+import io.vertx.mutiny.core.Vertx;
+import io.vertx.mutiny.core.http.HttpClient;
+import io.vertx.mutiny.core.http.HttpClientResponse;
 
 /**
  * Speaks the base TUS protocol plus the creation and creation-with-upload extensions over HTTP.
@@ -125,7 +126,8 @@ public class TusProtocolClient {
     /**
      * Closes the underlying HTTP client, releasing pooled connections.
      *
-     * <p><strong>Must not be called from a Vert.x event-loop context</strong> (e.g. from inside a
+     * <p>
+     * <strong>Must not be called from a Vert.x event-loop context</strong> (e.g. from inside a
      * handler running on the Vert.x context this client's {@code Vertx} belongs to): it blocks the
      * calling thread waiting for the close to complete, and blocking the event loop that the close
      * itself depends on deadlocks. Call it from a worker thread, a shutdown hook, or after leaving

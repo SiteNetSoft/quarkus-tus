@@ -1,14 +1,16 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.arc.Unremovable;
-import jakarta.enterprise.event.Observes;
-import jakarta.inject.Singleton;
-import org.sitenetsoft.quarkus.tus.runtime.event.*;
-
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Singleton;
+
+import org.sitenetsoft.quarkus.tus.runtime.event.*;
+
+import io.quarkus.arc.Unremovable;
 
 @Singleton
 @Unremovable

@@ -1,8 +1,8 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
 
 class TusProtocolClientResolveLocationTest {
 

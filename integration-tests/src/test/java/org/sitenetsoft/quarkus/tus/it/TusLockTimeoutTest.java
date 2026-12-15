@@ -1,17 +1,6 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.QuarkusTestProfile;
-import io.quarkus.test.junit.TestProfile;
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.subscription.MultiEmitter;
-import io.vertx.core.buffer.Buffer;
-import jakarta.inject.Inject;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.junit.jupiter.api.Test;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,7 +11,20 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.*;
+import jakarta.inject.Inject;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.junit.jupiter.api.Test;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.subscription.MultiEmitter;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * The upload lock is held for the whole body transfer now, not just a local disk write, so a
@@ -104,7 +106,7 @@ class TusLockTimeoutTest {
         assertTrue(Stores.lock(uploadStore, id), "A takes the lock");
         AtomicReference<MultiEmitter<? super Buffer>> stalled = new AtomicReference<>();
         try {
-            Multi<Buffer> aBody = Multi.createFrom().<Buffer>emitter(e -> stalled.set(e));
+            Multi<Buffer> aBody = Multi.createFrom().<Buffer> emitter(e -> stalled.set(e));
             CompletableFuture<Long> aStage = uploadStore.stageChunk(id, 0, aBody, -1)
                     .subscribeAsCompletionStage();
             awaitEmitter(stalled);

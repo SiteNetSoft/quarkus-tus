@@ -1,10 +1,11 @@
 package org.sitenetsoft.quarkus.tus.runtime.ratelimit;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
 
-import java.util.concurrent.ConcurrentHashMap;
+import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
 
 @ApplicationScoped
 public class TusRateLimitService {
@@ -26,7 +27,8 @@ public class TusRateLimitService {
         buckets.entrySet().removeIf(entry -> entry.getValue().getLastAccessTime() < cutoff);
     }
 
-    public record RateLimitResult(boolean allowed, long retryAfterMs) {}
+    public record RateLimitResult(boolean allowed, long retryAfterMs) {
+    }
 
     static class TokenBucket {
         private final int burstSize;

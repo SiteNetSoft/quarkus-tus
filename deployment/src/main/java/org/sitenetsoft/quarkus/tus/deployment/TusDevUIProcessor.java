@@ -1,12 +1,13 @@
 package org.sitenetsoft.quarkus.tus.deployment;
 
+import org.sitenetsoft.quarkus.tus.runtime.config.TusBuildTimeConfig;
+import org.sitenetsoft.quarkus.tus.runtime.devui.TusDevUIJsonRpcService;
+
 import io.quarkus.deployment.IsDevelopment;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.devui.spi.JsonRPCProvidersBuildItem;
 import io.quarkus.devui.spi.page.CardPageBuildItem;
 import io.quarkus.devui.spi.page.Page;
-import org.sitenetsoft.quarkus.tus.runtime.config.TusBuildTimeConfig;
-import org.sitenetsoft.quarkus.tus.runtime.devui.TusDevUIJsonRpcService;
 
 class TusDevUIProcessor {
 

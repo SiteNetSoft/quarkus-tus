@@ -1,10 +1,7 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.QuarkusTestProfile;
-import io.quarkus.test.junit.TestProfile;
-import io.restassured.RestAssured;
-import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.ByteArrayInputStream;
 import java.net.URI;
@@ -13,8 +10,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 
-import static io.restassured.RestAssured.given;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
+import io.restassured.RestAssured;
 
 /**
  * A deferred-length upload is not exempt from {@code quarkus.tus.max-size}: skipping the
@@ -23,7 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * forever without ever declaring a length. The running offset plus each incoming chunk is
  * checked against the server-wide cap directly.
  *
- * <p>Run against its own small {@code max-size} (rather than the module's real 100 MiB test
+ * <p>
+ * Run against its own small {@code max-size} (rather than the module's real 100 MiB test
  * config) so the overflow can be reached with a few real bytes instead of gigabytes of PATCH
  * traffic -- the same reasoning {@link TusConcatLimitTest} and
  * {@link TusStreamingMemoryTest} use for their own limits.

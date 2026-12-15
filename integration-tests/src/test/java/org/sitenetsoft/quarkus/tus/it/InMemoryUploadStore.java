@@ -1,13 +1,5 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.smallrye.mutiny.Uni;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Alternative;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.spi.BufferingUploadStore;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
-
 import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -17,6 +9,16 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Alternative;
+
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.spi.BufferingUploadStore;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+
+import io.smallrye.mutiny.Uni;
 
 /**
  * The simplest possible {@link UploadStore}: records and bytes in maps. It exists to prove that

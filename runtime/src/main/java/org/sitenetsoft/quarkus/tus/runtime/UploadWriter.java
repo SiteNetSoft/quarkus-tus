@@ -1,10 +1,12 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
-import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.ext.web.RoutingContext;
+import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+
 import org.jboss.logging.Logger;
 import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
@@ -12,9 +14,9 @@ import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 
-import java.security.MessageDigest;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+import io.vertx.ext.web.RoutingContext;
 
 /**
  * Writes one chunk: the request body streams into the store, and the framework then commits it
@@ -47,8 +49,8 @@ public class UploadWriter {
      * {@link OffsetMismatchException}, {@link UploadNotFoundException} or the store's failure.
      */
     public Uni<Long> write(String uploadID, UploadInfo info, long offset, RoutingContext routingContext,
-                           ChecksumInfo checksumInfo, MessageDigest digest, Long contentLength,
-                           AtomicReference<ChunkStream> streamRef) {
+            ChecksumInfo checksumInfo, MessageDigest digest, Long contentLength,
+            AtomicReference<ChunkStream> streamRef) {
         final long entityLength = info.getEntityLength();
         // While the length is deferred there is no Upload-Length to bound the stream against, but
         // the byte stream itself still has to be cut off somewhere -- quarkus.tus.max-size is that
@@ -77,11 +79,11 @@ public class UploadWriter {
                 .onFailure().transform(e -> stream.limitExceeded() != null ? stream.limitExceeded() : e)
                 .onItem().transformToUni(staged -> {
                     if (stream.limitExceeded() != null) {
-                        return Uni.createFrom().<Long>failure(stream.limitExceeded());
+                        return Uni.createFrom().<Long> failure(stream.limitExceeded());
                     }
                     if (!stream.checksumMatches(checksumInfo)) {
                         return uploadStore.abortChunk(uploadID, offset)
-                                .onItem().transformToUni(v -> Uni.createFrom().<Long>failure(new ChecksumMismatch()));
+                                .onItem().transformToUni(v -> Uni.createFrom().<Long> failure(new ChecksumMismatch()));
                     }
                     if (staged == 0) {
                         // A length-less body that turned out empty: nothing to commit.

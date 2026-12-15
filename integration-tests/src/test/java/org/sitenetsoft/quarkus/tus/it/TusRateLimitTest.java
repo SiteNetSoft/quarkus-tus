@@ -1,15 +1,16 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.QuarkusTestProfile;
-import io.quarkus.test.junit.TestProfile;
-import org.junit.jupiter.api.Test;
-
-import java.util.Map;
-
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 
 /**
  * Rate limiting as deployed behind a proxy: {@code proxy-address-forwarding} tells Quarkus to
@@ -28,8 +29,7 @@ class TusRateLimitTest {
                     "quarkus.tus.rate-limit-enabled", "true",
                     "quarkus.tus.rate-limit-requests-per-minute", "6",
                     "quarkus.tus.rate-limit-burst-size", "3",
-                    "quarkus.http.proxy.proxy-address-forwarding", "true"
-            );
+                    "quarkus.http.proxy.proxy-address-forwarding", "true");
         }
     }
 

@@ -1,13 +1,13 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadProgress;
-import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
-
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.function.Consumer;
+
+import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadProgress;
+import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
 
 /**
  * One upload request: the bytes to send plus everything about how to send them. Anything left

@@ -1,14 +1,16 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
-import io.quarkus.scheduler.Scheduled;
+import java.util.List;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+
 import org.jboss.logging.Logger;
 import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
 import org.sitenetsoft.quarkus.tus.runtime.ratelimit.TusRateLimitService;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 
-import java.util.List;
+import io.quarkus.scheduler.Scheduled;
 
 @ApplicationScoped
 public class UploadExpirationScheduler {

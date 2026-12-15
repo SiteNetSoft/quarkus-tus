@@ -15,8 +15,10 @@ public class UploadProgress {
             return 0;
         }
         long pct = (uploadedBytes * 100L) / totalBytes;
-        if (pct < 0L) pct = 0L;
-        if (pct > 100L) pct = 100L;
+        if (pct < 0L)
+            pct = 0L;
+        if (pct > 100L)
+            pct = 100L;
         return (int) pct;
     }
 }

@@ -1,7 +1,5 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
@@ -11,12 +9,12 @@ import java.util.regex.Pattern;
 
 public final class TusUtils {
 
-    private TusUtils() {}
+    private TusUtils() {
+    }
 
     public static final Pattern UUID_PATTERN = Pattern.compile(
             "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-            Pattern.CASE_INSENSITIVE
-    );
+            Pattern.CASE_INSENSITIVE);
 
     public static boolean isValidUuid(String id) {
         if (id == null || id.isBlank()) {
@@ -40,7 +38,8 @@ public final class TusUtils {
     }
 
     public static Optional<ChecksumInfo> parseChecksumHeader(String headerValue) {
-        if (headerValue == null) return Optional.empty();
+        if (headerValue == null)
+            return Optional.empty();
         String[] pair = headerValue.split(" ");
         if (pair.length == 2) {
             return Optional.of(new ChecksumInfo(pair[0], pair[1]));

@@ -1,9 +1,7 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.Test;
-import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -12,8 +10,12 @@ import java.net.URI;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-import static io.restassured.RestAssured.given;
-import static org.junit.jupiter.api.Assertions.*;
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.Test;
+import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
+
+import io.quarkus.test.junit.QuarkusTest;
 
 @QuarkusTest
 class TusSseTest extends TusSseTestBase {
@@ -30,8 +32,10 @@ class TusSseTest extends TusSseTestBase {
                 while (System.currentTimeMillis() - start < 6000) {
                     if (reader.ready()) {
                         String line = reader.readLine();
-                        if (line != null) sb.append(line).append("\n");
-                        if (count(sb.toString(), marker) >= times) break;
+                        if (line != null)
+                            sb.append(line).append("\n");
+                        if (count(sb.toString(), marker) >= times)
+                            break;
                     } else {
                         Thread.sleep(100);
                     }
@@ -45,7 +49,8 @@ class TusSseTest extends TusSseTestBase {
 
     private static int count(String haystack, String needle) {
         int n = 0;
-        for (int i = haystack.indexOf(needle); i >= 0; i = haystack.indexOf(needle, i + 1)) n++;
+        for (int i = haystack.indexOf(needle); i >= 0; i = haystack.indexOf(needle, i + 1))
+            n++;
         return n;
     }
 
@@ -126,7 +131,8 @@ class TusSseTest extends TusSseTestBase {
                     .then()
                     .statusCode(204);
             String received = events.get(8, TimeUnit.SECONDS);
-            assertEquals(2, count(received, "\"uploadedBytes\": 10"), "expected the snapshot plus one event from the PATCH, got: " + received);
+            assertEquals(2, count(received, "\"uploadedBytes\": 10"),
+                    "expected the snapshot plus one event from the PATCH, got: " + received);
         } finally {
             conn.disconnect();
         }

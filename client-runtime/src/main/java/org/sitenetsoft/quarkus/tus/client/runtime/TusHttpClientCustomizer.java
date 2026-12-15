@@ -10,7 +10,8 @@ import io.vertx.core.http.HttpClientOptions;
  * (like {@link TusRequestCustomizer}, a second bean makes the client an unavailable shim rather
  * than choosing one arbitrarily).
  *
- * <p>The connect timeout from {@code TusClientOptions}/{@code quarkus.tus.client.connect-timeout} is
+ * <p>
+ * The connect timeout from {@code TusClientOptions}/{@code quarkus.tus.client.connect-timeout} is
  * applied before this hook runs, so the hook can override it.
  */
 @FunctionalInterface

@@ -1,9 +1,12 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
+import java.util.List;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
+
 import org.sitenetsoft.quarkus.tus.runtime.event.TusChunkReceivedEvent;
 import org.sitenetsoft.quarkus.tus.runtime.event.TusConcatenationCompletedEvent;
 import org.sitenetsoft.quarkus.tus.runtime.event.TusUploadCompletedEvent;
@@ -12,8 +15,6 @@ import org.sitenetsoft.quarkus.tus.runtime.event.TusUploadTerminatedEvent;
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadProgress;
 import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseService;
-
-import java.util.List;
 
 /**
  * Everything the extension tells the outside world about an upload: the CDI lifecycle events,

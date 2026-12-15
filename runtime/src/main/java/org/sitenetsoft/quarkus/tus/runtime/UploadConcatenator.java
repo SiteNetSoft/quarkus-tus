@@ -1,16 +1,18 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
 
 /**
  * Turns a pending final upload into a real one by joining its partials, once they are all
@@ -46,7 +48,7 @@ public class UploadConcatenator {
             return lockCompletePartials(partialIds, locked)
                     // Re-read under the lock: a concurrent HEAD may already have finalized it.
                     .chain(ready -> ready ? uploadStore.findUploadInfo(finalId)
-                            : Uni.createFrom().item(Optional.<UploadInfo>empty()))
+                            : Uni.createFrom().item(Optional.<UploadInfo> empty()))
                     .chain(currentOpt -> {
                         if (currentOpt.isEmpty() || !currentOpt.get().isFinalConcat()) {
                             return Uni.createFrom().item(false);

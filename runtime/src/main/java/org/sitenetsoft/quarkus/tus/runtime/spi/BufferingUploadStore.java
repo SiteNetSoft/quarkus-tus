@@ -1,15 +1,16 @@
 package org.sitenetsoft.quarkus.tus.runtime.spi;
 
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.core.buffer.Buffer;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-
 import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * An {@link UploadStore} for backends that would rather append a whole {@code byte[]} than
@@ -73,14 +74,14 @@ public abstract class BufferingUploadStore implements UploadStore {
         return findUploadInfo(id).chain(found -> {
             UploadInfo info = found.orElse(null);
             if (info == null) {
-                return Uni.createFrom().<Void>failure(new UploadNotFoundException(id));
+                return Uni.createFrom().<Void> failure(new UploadNotFoundException(id));
             }
             // appendBytes is synchronous by design — this class exists for stores whose client
             // blocks — so it must not run on the event loop the body arrived on.
-            return Uni.createFrom().<Void>item(() -> {
-                        appendBytes(id, offset, data);
-                        return null;
-                    })
+            return Uni.createFrom().<Void> item(() -> {
+                appendBytes(id, offset, data);
+                return null;
+            })
                     .runSubscriptionOn(Infrastructure.getDefaultWorkerPool())
                     .chain(() -> {
                         info.setOffset(offset + data.length);

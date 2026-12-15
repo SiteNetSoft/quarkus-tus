@@ -1,8 +1,16 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.Vertx;
-import io.vertx.core.buffer.Buffer;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalLong;
+import java.util.Set;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,16 +20,9 @@ import org.sitenetsoft.quarkus.tus.client.runtime.error.TusClientException;
 import org.sitenetsoft.quarkus.tus.client.runtime.error.TusOffsetMismatchException;
 import org.sitenetsoft.quarkus.tus.client.runtime.error.TusProtocolException;
 
-import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.OptionalLong;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.Vertx;
+import io.vertx.core.buffer.Buffer;
 
 class TusProtocolClientTest {
 
@@ -147,7 +148,8 @@ class TusProtocolClientTest {
         client.patch(server.url() + "/abc", 0, Multi.createFrom().item(Buffer.buffer("hello")),
                 TusPatchOptions.builder().contentLength(5)
                         .checksum("sha1", "qvTGHdzF6KLavt4PO0gs2a6pQ00=")
-                        .declareUploadLength(5).build()).await().atMost(TIMEOUT);
+                        .declareUploadLength(5).build())
+                .await().atMost(TIMEOUT);
         var sent = server.recorded().getFirst();
         assertEquals("sha1 qvTGHdzF6KLavt4PO0gs2a6pQ00=", sent.headers().get("Upload-Checksum"));
         assertEquals("5", sent.headers().get("Upload-Length"));
@@ -156,8 +158,8 @@ class TusProtocolClientTest {
     @Test
     void patchOffsetMismatchIsTyped() {
         server.enqueue(ScriptedTusServer.Canned.of(409, Map.of("Tus-Resumable", "1.0.0")));
-        assertThrows(TusOffsetMismatchException.class, () ->
-                client.patch(server.url() + "/abc", 3, Multi.createFrom().item(Buffer.buffer("x")),
+        assertThrows(TusOffsetMismatchException.class,
+                () -> client.patch(server.url() + "/abc", 3, Multi.createFrom().item(Buffer.buffer("x")),
                         TusPatchOptions.none()).await().atMost(TIMEOUT));
     }
 
@@ -201,14 +203,14 @@ class TusProtocolClientTest {
 
     /** Every row of the mapping table, exercised through a real HTTP exchange. */
     @ParameterizedTest
-    @CsvSource({"404,TusUploadNotFoundException", "410,TusUploadNotFoundException",
+    @CsvSource({ "404,TusUploadNotFoundException", "410,TusUploadNotFoundException",
             "412,TusVersionMismatchException", "413,TusPayloadTooLargeException",
             "423,TusUploadLockedException", "460,TusChecksumMismatchException", "500,TusServerErrorException",
-            "503,TusServerErrorException"})
+            "503,TusServerErrorException" })
     void errorStatusesAreTyped(int status, String exceptionSimpleName) {
         server.enqueue(ScriptedTusServer.Canned.of(status, Map.of("Tus-Resumable", "1.0.0")));
-        var failure = assertThrows(TusClientException.class, () ->
-                client.offset(server.url() + "/abc").await().atMost(TIMEOUT));
+        var failure = assertThrows(TusClientException.class,
+                () -> client.offset(server.url() + "/abc").await().atMost(TIMEOUT));
         assertEquals(exceptionSimpleName, failure.getClass().getSimpleName());
     }
 }

@@ -1,10 +1,10 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
 
 /**
  * Builds the {@link UploadInfo} records the framework hands to the store. Everything a record
@@ -18,7 +18,7 @@ final class UploadRecords {
     }
 
     static UploadInfo newUpload(long entityLength, String metadata, boolean partial,
-                                boolean deferredLength, String uploaderId, long expirationHours) {
+            boolean deferredLength, String uploaderId, long expirationHours) {
         UploadInfo info = new UploadInfo();
         info.setEntityLength(deferredLength ? -1 : entityLength);
         info.setOffset(0);
@@ -38,8 +38,8 @@ final class UploadRecords {
      * because the protocol requires HEAD to echo {@code Upload-Concat} as the client sent it.
      */
     static UploadInfo newFinalConcat(long totalLength, String metadata, String uploaderId,
-                                     List<String> partialIds, String uploadConcatHeader,
-                                     long expirationHours) {
+            List<String> partialIds, String uploadConcatHeader,
+            long expirationHours) {
         UploadInfo info = new UploadInfo();
         info.setEntityLength(totalLength);
         info.setOffset(0);

@@ -10,12 +10,13 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.sse.SseEventSink;
+
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import org.sitenetsoft.quarkus.tus.runtime.TusUploadAuthorizer;
 import org.sitenetsoft.quarkus.tus.runtime.TusUtils;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
 import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadProgress;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 
@@ -50,8 +51,7 @@ public class TusProgressResource {
     public void streamProgress(
             @PathParam("uploadID") String uploadID,
             @Context SecurityContext securityContext,
-            @Context SseEventSink eventSink
-    ) {
+            @Context SseEventSink eventSink) {
         if (!sseEnabled) {
             throw new NotFoundException();
         }

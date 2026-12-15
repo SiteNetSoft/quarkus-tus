@@ -1,42 +1,37 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
-import io.smallrye.common.annotation.Blocking;
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.infrastructure.Infrastructure;
-import io.vertx.ext.web.RoutingContext;
-import jakarta.enterprise.event.Event;
-import jakarta.enterprise.inject.Instance;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.Context;
-import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.SecurityContext;
-import org.eclipse.microprofile.openapi.annotations.Operation;
-import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
-import org.eclipse.microprofile.openapi.annotations.tags.Tag;
-import org.jboss.logging.Logger;
-import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadProgress;
-import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStoreException;
-import org.sitenetsoft.quarkus.tus.runtime.sse.TusSseService;
+import static jakarta.ws.rs.core.Response.Status.*;
 
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static jakarta.ws.rs.core.Response.Status.*;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.SecurityContext;
+
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.logging.Logger;
+import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
+import io.vertx.ext.web.RoutingContext;
 
 /**
  * The TUS endpoints. This class owns the protocol: it validates every rule, decides what each
@@ -190,8 +185,7 @@ public class TusUploadResource {
             @HeaderParam("Upload-Defer-Length") Integer uploadDeferLength,
             @HeaderParam("Content-Length") Long contentLength,
             @Context SecurityContext securityContext,
-            @Context RoutingContext routingContext
-    ) {
+            @Context RoutingContext routingContext) {
         AtomicReference<ChunkStream> stream = new AtomicReference<>();
         Uni<Response> result;
         try {
@@ -209,9 +203,9 @@ public class TusUploadResource {
     }
 
     private Uni<Response> doPost(String tusResumable, Long uploadLength, String uploadConcat,
-                                 String uploadMetadata, Integer uploadDeferLength, Long contentLength,
-                                 SecurityContext securityContext, RoutingContext routingContext,
-                                 AtomicReference<ChunkStream> stream) {
+            String uploadMetadata, Integer uploadDeferLength, Long contentLength,
+            SecurityContext securityContext, RoutingContext routingContext,
+            AtomicReference<ChunkStream> stream) {
         if (tusResumable == null || !tusResumable.equals(tusRuntimeConfig.version())) {
             return Uni.createFrom().item(Response.status(412)
                     .header("Tus-Version", tusRuntimeConfig.version())
@@ -265,8 +259,8 @@ public class TusUploadResource {
      * inside the chain, so an observer has run before the client sees the Location.
      */
     private Uni<Response> afterCreate(String uploadId, UploadInfo info, long uploadSize, boolean isDeferredLength,
-                                      boolean isPartial, String uploadMetadata, Long contentLength,
-                                      RoutingContext routingContext, AtomicReference<ChunkStream> stream) {
+            boolean isPartial, String uploadMetadata, Long contentLength,
+            RoutingContext routingContext, AtomicReference<ChunkStream> stream) {
         return Uni.createFrom().voidItem()
                 .emitOn(Infrastructure.getDefaultWorkerPool())
                 .chain(() -> announceAndWrite(uploadId, info, uploadSize, isDeferredLength, isPartial,
@@ -274,9 +268,9 @@ public class TusUploadResource {
     }
 
     private Uni<Response> announceAndWrite(String uploadId, UploadInfo info, long uploadSize,
-                                           boolean isDeferredLength, boolean isPartial, String uploadMetadata,
-                                           Long contentLength, RoutingContext routingContext,
-                                           AtomicReference<ChunkStream> stream) {
+            boolean isDeferredLength, boolean isPartial, String uploadMetadata,
+            Long contentLength, RoutingContext routingContext,
+            AtomicReference<ChunkStream> stream) {
         events.uploadCreated(uploadId, uploadSize, isDeferredLength, isPartial, uploadMetadata);
 
         // A zero-length upload is complete the moment it exists; there will never be a chunk
@@ -294,8 +288,8 @@ public class TusUploadResource {
         String contentType = routingContext.request().getHeader("Content-Type");
         boolean hasBody = contentLength != null ? contentLength > 0
                 : "chunked".equalsIgnoreCase(routingContext.request().getHeader("Transfer-Encoding"))
-                || (routingContext.request().version() == io.vertx.core.http.HttpVersion.HTTP_2
-                        && contentType != null && contentType.startsWith(OFFSET_OCTET_STREAM));
+                        || (routingContext.request().version() == io.vertx.core.http.HttpVersion.HTTP_2
+                                && contentType != null && contentType.startsWith(OFFSET_OCTET_STREAM));
 
         if (!hasBody || isDeferredLength) {
             return Uni.createFrom().item(createdResponse(location, expires, isDeferredLength, 0));
@@ -322,8 +316,8 @@ public class TusUploadResource {
             }
             return detached(writer.write(uploadId, info, 0, routingContext, null, null, contentLength, stream)
                     .onItem().transform(newOffset -> createdResponse(location, expires, false, newOffset))
-                    .onFailure(ChunkLimitExceededException.class).recoverWithItem(e ->
-                            tus(REQUEST_ENTITY_TOO_LARGE).entity(e.getMessage()).build())
+                    .onFailure(ChunkLimitExceededException.class)
+                    .recoverWithItem(e -> tus(REQUEST_ENTITY_TOO_LARGE).entity(e.getMessage()).build())
                     .plug(u -> recoverWriteFailures(u, uploadId))
                     .eventually(() -> uploadStore.releaseLock(uploadId))
                     // The client gets an error and no Location, so it will create again rather
@@ -351,7 +345,7 @@ public class TusUploadResource {
     // ---------- Concatenation ----------
 
     private Uni<Response> createFinalConcat(String uploadConcatHeader, String uploadMetadata,
-                                            String currentUserId) {
+            String currentUserId) {
         String[] parts = uploadConcatHeader.substring("final;".length()).trim().split(" ");
         if (parts.length < 1 || (parts.length == 1 && parts[0].isEmpty())) {
             return Uni.createFrom().item(tus(BAD_REQUEST)
@@ -369,7 +363,8 @@ public class TusUploadResource {
         if (ids.length > tusRuntimeConfig.maxConcatParts()) {
             return Uni.createFrom().item(tus(BAD_REQUEST)
                     .entity("Upload-Concat references more than " + tusRuntimeConfig.maxConcatParts()
-                            + " partial uploads").build());
+                            + " partial uploads")
+                    .build());
         }
 
         // Every referenced partial is validated up front. Denied and missing partials share one
@@ -458,8 +453,7 @@ public class TusUploadResource {
             @HeaderParam("Upload-Checksum") String uploadChecksum,
             @HeaderParam("Upload-Length") Long uploadLength,
             @Context RoutingContext routingContext,
-            @Context SecurityContext securityContext
-    ) {
+            @Context SecurityContext securityContext) {
         AtomicReference<ChunkStream> stream = new AtomicReference<>();
         Uni<Response> result;
         try {
@@ -477,8 +471,8 @@ public class TusUploadResource {
     }
 
     private Uni<Response> doPatch(String uploadID, String tusResumable, Long uploadOffset, Long contentLength,
-                                  String uploadChecksum, Long uploadLength, RoutingContext routingContext,
-                                  SecurityContext securityContext, AtomicReference<ChunkStream> stream) {
+            String uploadChecksum, Long uploadLength, RoutingContext routingContext,
+            SecurityContext securityContext, AtomicReference<ChunkStream> stream) {
         if (tusResumable == null || !tusResumable.equals(tusRuntimeConfig.version())) {
             return Uni.createFrom().item(Response.status(412)
                     .header("Tus-Version", tusRuntimeConfig.version())
@@ -535,7 +529,8 @@ public class TusUploadResource {
                 }
                 checksumInfo = parsed.get();
                 Optional<MessageDigest> digestOpt = isSupportedChecksumAlgorithm(checksumInfo.algorithm())
-                        ? ChunkStream.digestFor(checksumInfo.algorithm()) : Optional.empty();
+                        ? ChunkStream.digestFor(checksumInfo.algorithm())
+                        : Optional.empty();
                 if (digestOpt.isEmpty()) {
                     return Uni.createFrom().item(tus(BAD_REQUEST).entity("Unsupported checksum algorithm").build());
                 }
@@ -568,9 +563,9 @@ public class TusUploadResource {
      * lock and releases it when the returned pipeline terminates; nothing in here does.
      */
     private Uni<Response> patchUnderLockValidated(String uploadID, long uploadOffset, Long contentLength,
-                                                  Long uploadLength, ChecksumInfo checksumInfo,
-                                                  MessageDigest digest, RoutingContext routingContext,
-                                                  AtomicReference<ChunkStream> stream) {
+            Long uploadLength, ChecksumInfo checksumInfo,
+            MessageDigest digest, RoutingContext routingContext,
+            AtomicReference<ChunkStream> stream) {
         return uploadStore.findUploadInfo(uploadID).chain(lockedInfoOpt -> {
             if (lockedInfoOpt.isEmpty()) {
                 return Uni.createFrom().item(tus(NOT_FOUND).build());
@@ -657,9 +652,9 @@ public class TusUploadResource {
      * whole of the returned pipeline and releases it afterwards.
      */
     private Uni<Response> patchUnderLock(String uploadID, UploadInfo info, long uploadOffset,
-                                         RoutingContext routingContext, ChecksumInfo checksumInfo,
-                                         MessageDigest digest, Long contentLength,
-                                         AtomicReference<ChunkStream> stream) {
+            RoutingContext routingContext, ChecksumInfo checksumInfo,
+            MessageDigest digest, Long contentLength,
+            AtomicReference<ChunkStream> stream) {
         final String expires = expiresHeader(info);
         final long entityLength = info.getEntityLength();
 
@@ -764,8 +759,7 @@ public class TusUploadResource {
     public Uni<Response> delete(
             @PathParam("uploadID") String uploadID,
             @HeaderParam("Tus-Resumable") String tusResumable,
-            @Context SecurityContext securityContext
-    ) {
+            @Context SecurityContext securityContext) {
         if (tusResumable == null || !tusResumable.equals(tusRuntimeConfig.version())) {
             return Uni.createFrom().item(Response.status(412)
                     .header("Tus-Version", tusRuntimeConfig.version())
@@ -798,7 +792,11 @@ public class TusUploadResource {
 
     // ---------- helpers ----------
 
-    private enum Discard { REMOVED, ABSENT, LOCKED }
+    private enum Discard {
+        REMOVED,
+        ABSENT,
+        LOCKED
+    }
 
     /**
      * Discards an upload the way every path in here must: under its lock, so nothing is deleted

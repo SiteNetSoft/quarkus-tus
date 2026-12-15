@@ -1,19 +1,21 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.TestProfile;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.Random;
 
-import static io.restassured.RestAssured.given;
-import static org.junit.jupiter.api.Assertions.*;
+import jakarta.inject.Inject;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
 
 /**
  * Does a chunk really stream client → server → S3? The store counts parts and the most bytes it
@@ -76,9 +78,11 @@ class TusS3StreamingTest {
                 "-D", "-", "-X", "PATCH", "-H", "Tus-Resumable: 1.0.0", "-H", "Upload-Offset: " + offset,
                 "-H", "Content-Type: application/offset+octet-stream", "-H", "Expect:"));
         if (checksum != null) {
-            cmd.add("-H"); cmd.add("Upload-Checksum: " + checksum);
+            cmd.add("-H");
+            cmd.add("Upload-Checksum: " + checksum);
         }
-        cmd.add("--data-binary"); cmd.add("@" + file);
+        cmd.add("--data-binary");
+        cmd.add("@" + file);
         cmd.add("http://localhost:" + io.restassured.RestAssured.port + location);
         Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
         String headers = new String(p.getInputStream().readAllBytes());
@@ -127,7 +131,8 @@ class TusS3StreamingTest {
             assertEquals(80, store().partsUploaded.get());
             long held = store().maxBufferedBytes.get();
             assertTrue(held < 6L * 1024 * 1024, "store held " + held + " bytes at peak");
-            System.out.println("400MB: peak buffered " + held + " bytes, heap max " + Runtime.getRuntime().maxMemory() / 1_000_000 + " MB");
+            System.out.println("400MB: peak buffered " + held + " bytes, heap max "
+                    + Runtime.getRuntime().maxMemory() / 1_000_000 + " MB");
         } finally {
             java.nio.file.Files.delete(file);
         }
@@ -157,7 +162,8 @@ class TusS3StreamingTest {
         try {
             String wrong = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest("nope".getBytes()));
             curlPatch(location, file, 0, "sha1 " + wrong, 460);
-            assertEquals(1, store().partsUploaded.get(), "the first 5 MB part had already gone to S3 before the digest was known");
+            assertEquals(1, store().partsUploaded.get(),
+                    "the first 5 MB part had already gone to S3 before the digest was known");
 
             // Offset untouched; the retry with the right digest completes with the right content.
             String right = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest(data));

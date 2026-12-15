@@ -1,18 +1,19 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.QuarkusTestProfile;
-import io.quarkus.test.junit.TestProfile;
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.Set;
+
 import jakarta.inject.Inject;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 
-import java.util.Set;
-
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.junit.jupiter.api.Assertions.*;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 
 /**
  * How the framework copes with a store that bends the SPI contract. A third-party store is
@@ -164,7 +165,8 @@ class TusFaultyStoreTest extends TusUploadTestBase {
                 out.flush();
             }
             String statusLine = new java.io.BufferedReader(
-                    new java.io.InputStreamReader(socket.getInputStream(), java.nio.charset.StandardCharsets.US_ASCII)).readLine();
+                    new java.io.InputStreamReader(socket.getInputStream(), java.nio.charset.StandardCharsets.US_ASCII))
+                    .readLine();
             assertTrue(statusLine.startsWith("HTTP/1.1 413"), statusLine);
         }
         assertEquals(1, store().abortCalls.get());
@@ -183,9 +185,9 @@ class TusFaultyStoreTest extends TusUploadTestBase {
         uploadData(location, new byte[10], 0);
         given().header("Tus-Resumable", "1.0.0").when().head(location).then().statusCode(200);
 
-        assertEventLoop("createUpload");   // POST
+        assertEventLoop("createUpload"); // POST
         assertEventLoop("findUploadInfo"); // HEAD/PATCH entry
-        assertEventLoop("acquireLock");    // PATCH under lock
+        assertEventLoop("acquireLock"); // PATCH under lock
     }
 
     private void assertEventLoop(String method) {

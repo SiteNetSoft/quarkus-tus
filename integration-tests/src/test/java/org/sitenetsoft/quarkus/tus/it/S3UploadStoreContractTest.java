@@ -1,16 +1,18 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.QuarkusTestProfile;
-import io.quarkus.test.junit.TestProfile;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
 import jakarta.inject.Inject;
+
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 import org.sitenetsoft.quarkus.tus.tck.AbstractUploadStoreContractTest;
 
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 
 /** The S3 sample store through the SPI contract, against the S3 at $TUS_S3_ENDPOINT (e.g. MinIO). */
 @QuarkusTest

@@ -1,23 +1,5 @@
 package org.sitenetsoft.quarkus.tus.runtime.store;
 
-import io.quarkus.arc.DefaultBean;
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.vertx.core.buffer.Buffer;
-import io.vertx.core.file.OpenOptions;
-import io.vertx.core.file.FileSystemException;
-import io.vertx.mutiny.core.Vertx;
-import jakarta.annotation.PostConstruct;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import org.jboss.logging.Logger;
-import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
-import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStoreException;
-
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.DirectoryStream;
@@ -34,6 +16,26 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+
+import org.jboss.logging.Logger;
+import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
+import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStoreException;
+
+import io.quarkus.arc.DefaultBean;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.vertx.core.buffer.Buffer;
+import io.vertx.core.file.FileSystemException;
+import io.vertx.core.file.OpenOptions;
+import io.vertx.mutiny.core.Vertx;
 
 /**
  * The bundled store: uploads as files in a directory, records as JSON sidecars next to them.
@@ -498,10 +500,9 @@ public class LocalFileUploadStore implements UploadStore {
 
         return vertx.fileSystem().open(finalFile.toString(), writeOptions)
                 .flatMap(out -> Multi.createFrom().iterable(sources)
-                        .onItem().transformToUniAndConcatenate(source ->
-                                vertx.fileSystem().open(source.toString(), readOptions)
-                                        .flatMap(in -> in.pipe().endOnComplete(false).endOnFailure(false).to(out)
-                                                .eventually(in::close)))
+                        .onItem().transformToUniAndConcatenate(source -> vertx.fileSystem().open(source.toString(), readOptions)
+                                .flatMap(in -> in.pipe().endOnComplete(false).endOnFailure(false).to(out)
+                                        .eventually(in::close)))
                         .collect().last()
                         .eventually(out::close))
                 .flatMap(v -> vertx.executeBlocking(() -> {
@@ -615,7 +616,6 @@ public class LocalFileUploadStore implements UploadStore {
         });
         return Uni.createFrom().voidItem();
     }
-
 
     private void truncateToOffset(Path file, long safeOffset) {
         try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {

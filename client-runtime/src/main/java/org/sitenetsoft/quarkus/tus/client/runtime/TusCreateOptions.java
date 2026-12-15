@@ -1,11 +1,11 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
-
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
+
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * Options for a TUS creation request (POST). All optional: a plain "creation" request has none

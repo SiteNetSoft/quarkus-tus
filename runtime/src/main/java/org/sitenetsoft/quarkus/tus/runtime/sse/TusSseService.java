@@ -8,10 +8,12 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
-import io.vertx.core.Vertx;
+
 import org.jboss.logging.Logger;
 import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadProgress;
+
+import io.vertx.core.Vertx;
 
 @ApplicationScoped
 public class TusSseService {
@@ -66,7 +68,8 @@ public class TusSseService {
     }
 
     public void unregister(String clientId) {
-        if (clientId == null) return;
+        if (clientId == null)
+            return;
         SseEventSink removed = sinks.remove(clientId);
         if (removed != null) {
             try {
@@ -80,10 +83,12 @@ public class TusSseService {
     }
 
     public void sendProgress(String clientId, UploadProgress progress) {
-        if (clientId == null || progress == null) return;
+        if (clientId == null || progress == null)
+            return;
 
         var sink = sinks.get(clientId);
-        if (sink == null) return;
+        if (sink == null)
+            return;
 
         if (sink.isClosed()) {
             sinks.remove(clientId);
@@ -93,8 +98,7 @@ public class TusSseService {
         try {
             String progressJson = String.format(
                     "{\"percentage\": %d, \"uploadedBytes\": %d, \"totalBytes\": %d}",
-                    progress.getPercentage(), progress.uploadedBytes, progress.totalBytes
-            );
+                    progress.getPercentage(), progress.uploadedBytes, progress.totalBytes);
             sink.send(sse.newEventBuilder()
                     .name("upload-progress")
                     .data(progressJson)
@@ -102,7 +106,10 @@ public class TusSseService {
         } catch (Exception e) {
             LOG.debugf("Failed to send progress to client %s: %s", clientId, e.getMessage());
             sinks.remove(clientId);
-            try { sink.close(); } catch (Exception ignored) {}
+            try {
+                sink.close();
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -112,15 +119,17 @@ public class TusSseService {
      * Closed or broken sinks are dropped here, which is the only thing that keeps the map from
      * growing: nothing iterates it otherwise.
      *
-     * @param uploadId  the upload whose stream to write to
+     * @param uploadId the upload whose stream to write to
      * @param eventName the SSE event name, e.g. {@code progress} or {@code complete}
-     * @param json      the payload
+     * @param json the payload
      */
     public void sendUploadEvent(String uploadId, String eventName, String json) {
-        if (uploadId == null || eventName == null) return;
+        if (uploadId == null || eventName == null)
+            return;
 
         var sink = uploadSinks.get(uploadId);
-        if (sink == null) return;
+        if (sink == null)
+            return;
 
         if (sink.isClosed()) {
             uploadSinks.remove(uploadId);
@@ -132,7 +141,10 @@ public class TusSseService {
         } catch (Exception e) {
             LOG.debugf("Failed to send %s to upload stream %s: %s", eventName, uploadId, e.getMessage());
             uploadSinks.remove(uploadId);
-            try { sink.close(); } catch (Exception ignored) {}
+            try {
+                sink.close();
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -166,7 +178,8 @@ public class TusSseService {
      * then only start the backstop timer. Called by the bridge, not by consumers.
      */
     public void onUploadCompleted(String uploadId) {
-        if (uploadId == null) return;
+        if (uploadId == null)
+            return;
         if (!heldOpen.contains(uploadId)) {
             unregisterUpload(uploadId);
             return;
@@ -188,7 +201,8 @@ public class TusSseService {
      * placed on an upload that never completed included, since no backstop ever covers it.
      */
     public void onUploadDiscarded(String uploadId) {
-        if (uploadId == null) return;
+        if (uploadId == null)
+            return;
         if (heldOpen.contains(uploadId) && backstopTimers.containsKey(uploadId)) {
             return;
         }
@@ -196,7 +210,8 @@ public class TusSseService {
     }
 
     public void unregisterUpload(String uploadId) {
-        if (uploadId == null) return;
+        if (uploadId == null)
+            return;
         heldOpen.remove(uploadId);
         Long timer = backstopTimers.remove(uploadId);
         if (timer != null) {

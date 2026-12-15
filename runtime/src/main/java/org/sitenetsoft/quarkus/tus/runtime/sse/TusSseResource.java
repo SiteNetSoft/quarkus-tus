@@ -11,6 +11,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.SecurityContext;
 import jakarta.ws.rs.sse.Sse;
 import jakarta.ws.rs.sse.SseEventSink;
+
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import org.sitenetsoft.quarkus.tus.runtime.TusUploadAuthorizer;
@@ -49,8 +50,7 @@ public class TusSseResource {
     public void streamUploadEvents(
             @PathParam("uploadId") String uploadId,
             @Context SecurityContext securityContext,
-            @Context SseEventSink eventSink
-    ) {
+            @Context SseEventSink eventSink) {
         if (!sseEnabled) {
             throw new NotFoundException();
         }

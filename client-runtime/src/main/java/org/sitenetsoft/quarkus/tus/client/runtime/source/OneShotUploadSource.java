@@ -1,9 +1,9 @@
 package org.sitenetsoft.quarkus.tus.client.runtime.source;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import io.smallrye.mutiny.Multi;
 import io.vertx.core.buffer.Buffer;
-
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * An {@link UploadSource} wrapping a single, already-in-flight {@code Multi}. The data can only be

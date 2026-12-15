@@ -1,16 +1,17 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 import org.sitenetsoft.quarkus.tus.client.runtime.TusClient;
 import org.sitenetsoft.quarkus.tus.client.runtime.TusUploadRequest;
 import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadResult;
 import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
 
-import java.time.Duration;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * Upload-and-verify, driven by whatever {@link TusClient} the subclass provides: a CDI-injected
@@ -24,7 +25,7 @@ abstract class TusClientTestBase {
     @Test
     void clientUploadsToTheServer() {
         TusUploadResult result = client().upload(TusUploadRequest.builder(
-                        UploadSource.oneShot(Multi.createFrom().item(Buffer.buffer("injected!")), 9)).build())
+                UploadSource.oneShot(Multi.createFrom().item(Buffer.buffer("injected!")), 9)).build())
                 .await().atMost(Duration.ofSeconds(10));
 
         assertEquals(9, result.bytesUploaded());

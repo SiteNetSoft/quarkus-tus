@@ -1,14 +1,15 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
+import java.util.Locale;
+import java.util.Set;
+
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.container.PreMatching;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import java.util.Locale;
-import java.util.Set;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Applies the {@code X-HTTP-Method-Override} header required by the TUS core protocol, so
@@ -24,8 +25,7 @@ public class TusMethodOverrideFilter implements ContainerRequestFilter {
 
     static final String OVERRIDE_HEADER = "X-HTTP-Method-Override";
 
-    private static final Set<String> ALLOWED_METHODS =
-            Set.of("GET", "HEAD", "POST", "PATCH", "DELETE", "OPTIONS");
+    private static final Set<String> ALLOWED_METHODS = Set.of("GET", "HEAD", "POST", "PATCH", "DELETE", "OPTIONS");
 
     @ConfigProperty(name = "quarkus.tus.method-override-enabled", defaultValue = "true")
     boolean methodOverrideEnabled;
@@ -56,8 +56,7 @@ public class TusMethodOverrideFilter implements ContainerRequestFilter {
                     Response.status(Response.Status.BAD_REQUEST)
                             .header("Tus-Resumable", tusVersion)
                             .entity("Unsupported X-HTTP-Method-Override value: " + override)
-                            .build()
-            );
+                            .build());
             return;
         }
 

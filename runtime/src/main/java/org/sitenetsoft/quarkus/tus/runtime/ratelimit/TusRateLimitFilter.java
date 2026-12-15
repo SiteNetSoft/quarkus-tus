@@ -1,8 +1,5 @@
 package org.sitenetsoft.quarkus.tus.runtime.ratelimit;
 
-import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
-import io.vertx.core.net.SocketAddress;
-import io.vertx.ext.web.RoutingContext;
 import jakarta.annotation.Priority;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
@@ -10,8 +7,13 @@ import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.sitenetsoft.quarkus.tus.runtime.TusUtils;
+
+import io.quarkus.vertx.http.runtime.CurrentVertxRequest;
+import io.vertx.core.net.SocketAddress;
+import io.vertx.ext.web.RoutingContext;
 
 @Provider
 @Priority(Priorities.USER + 1)
@@ -52,8 +54,7 @@ public class TusRateLimitFilter implements ContainerRequestFilter {
                     Response.status(429)
                             .header("Retry-After", String.valueOf(retryAfterSeconds))
                             .entity("Rate limit exceeded")
-                            .build()
-            );
+                            .build());
         }
     }
 

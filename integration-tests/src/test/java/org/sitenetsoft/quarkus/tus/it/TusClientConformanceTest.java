@@ -1,10 +1,25 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.RestAssured;
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Random;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import jakarta.inject.Inject;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.sitenetsoft.quarkus.tus.client.runtime.TusClient;
@@ -20,23 +35,10 @@ import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadResult;
 import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
 import org.sitenetsoft.quarkus.tus.runtime.config.TusRuntimeConfig;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.Random;
-import java.util.concurrent.atomic.AtomicBoolean;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.RestAssured;
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * Mutual conformance: our own TUS client driving our own in-repo TUS server over real HTTP, on
@@ -239,7 +241,7 @@ class TusClientConformanceTest {
                 .await().atMost(Duration.ofSeconds(10));
         byte[] chunk = randomBytes(10);
         client.protocol().patch(created.url(), 0, Multi.createFrom().item(Buffer.buffer(chunk)),
-                        TusPatchOptions.builder().contentLength(10).build())
+                TusPatchOptions.builder().contentLength(10).build())
                 .await().atMost(Duration.ofSeconds(10));
 
         client.protocol().terminate(created.url()).await().atMost(Duration.ofSeconds(10));

@@ -1,36 +1,41 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusClientException;
-
 import java.util.concurrent.Flow;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusClientException;
+
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
+
 /**
  * Caps a {@code Multi<Buffer>} at exactly {@code maxBytes} emitted bytes.
  *
- * <p>{@code Multi.select().first(n)} only counts <em>items</em>, so it can't cut a stream mid-buffer.
+ * <p>
+ * {@code Multi.select().first(n)} only counts <em>items</em>, so it can't cut a stream mid-buffer.
  * This truncates the final buffer to land exactly on {@code maxBytes} regardless of how the upstream
  * chunked its output, then cancels the upstream subscription instead of draining it — that's what lets
  * {@link org.sitenetsoft.quarkus.tus.client.runtime.source.FileUploadSource} close its file handle
  * promptly instead of reading the rest of the file only to discard it.
  *
- * <p><strong>Back-pressure and cancellation flow through.</strong> Downstream demand is forwarded to
+ * <p>
+ * <strong>Back-pressure and cancellation flow through.</strong> Downstream demand is forwarded to
  * the upstream one-for-one (never {@code Long.MAX_VALUE}), so a file source is paced by how fast the
  * PATCH body is actually being written rather than read at disk speed into the emitter's queue. And
  * whenever the limited stream terminates — completes, fails, or is cancelled by a failed or cancelled
  * PATCH — the upstream subscription is cancelled, so the source stops reading and releases its
  * resource instead of running on to {@code maxBytes} for nobody.
  *
- * <p>Subscribes with the raw {@code Flow.Subscription} (rather than the convenience {@code with(item,
+ * <p>
+ * Subscribes with the raw {@code Flow.Subscription} (rather than the convenience {@code with(item,
  * failure, complete)} overload that only hands back a {@code Cancellable} after subscribing returns)
  * so the subscription is available for cancellation from inside the very first {@code onNext} — even
  * for an eager upstream (e.g. {@code Multi.createFrom().items(...)}) that would otherwise drain every
  * item, and fire {@code onComplete}, before a post-hoc cancel had anything left to cut off.
  *
- * <p>If the upstream completes on its own before {@code maxBytes} bytes were delivered, that's a
+ * <p>
+ * If the upstream completes on its own before {@code maxBytes} bytes were delivered, that's a
  * short read against the chunk the caller asked for (the caller is expected to pass exactly
  * {@code min(chunkSize, remaining)}, so anything short of that is a real problem, not the ordinary
  * final chunk of an upload) and fails with a {@link TusClientException} naming both lengths.

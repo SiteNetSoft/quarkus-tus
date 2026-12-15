@@ -1,19 +1,23 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.quarkus.runtime.StartupEvent;
-import io.vertx.core.Vertx;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Disposes;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
+
 import org.sitenetsoft.quarkus.tus.client.runtime.config.TusClientRuntimeConfig;
+
+import io.quarkus.runtime.StartupEvent;
+import io.vertx.core.Vertx;
 
 /**
  * Produces the CDI-scoped {@link TusClient} from {@link TusClientRuntimeConfig}.
  *
- * <p>Neither an unset {@code quarkus.tus.client.url} nor an ambiguous {@link TusRequestCustomizer}
- * (or {@link TusHttpClientCustomizer}) fails the boot: both conditions instead produce a {@link TusClient#unavailable(String)} shim that
+ * <p>
+ * Neither an unset {@code quarkus.tus.client.url} nor an ambiguous {@link TusRequestCustomizer}
+ * (or {@link TusHttpClientCustomizer}) fails the boot: both conditions instead produce a {@link TusClient#unavailable(String)}
+ * shim that
  * fails on first use, matching the config-validation style used by the server side of this project
  * (fail loud, but only when the feature is actually exercised). A value that can never work, on the
  * other hand -- a chunk size of zero or one too large for a buffer -- is a misconfiguration and

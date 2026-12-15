@@ -1,12 +1,13 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusIntegrationTest;
-import io.restassured.RestAssured;
-import io.vertx.core.Vertx;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.sitenetsoft.quarkus.tus.client.runtime.TusClient;
 import org.sitenetsoft.quarkus.tus.client.runtime.TusClientOptions;
+
+import io.quarkus.test.junit.QuarkusIntegrationTest;
+import io.restassured.RestAssured;
+import io.vertx.core.Vertx;
 
 /**
  * Drives a programmatic {@link TusClient} against the packaged (JVM or native) server. CDI

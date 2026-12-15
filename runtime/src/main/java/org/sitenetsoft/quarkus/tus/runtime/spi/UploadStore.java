@@ -1,12 +1,13 @@
 package org.sitenetsoft.quarkus.tus.runtime.spi;
 
+import java.util.List;
+import java.util.Optional;
+
+import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
+
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.buffer.Buffer;
-import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
-
-import java.util.List;
-import java.util.Optional;
 
 /**
  * Storage backend for TUS uploads.
@@ -28,10 +29,10 @@ import java.util.Optional;
  * already reached storage — which is what a streaming {@code Upload-Checksum} check needs, since
  * the digest is only known once the last byte has been read:
  * <ol>
- *   <li>{@link #stageChunk} streams the bytes into place at {@code offset} but must
- *       <em>not</em> advance the upload's offset;</li>
- *   <li>{@link #commitChunk} makes them part of the upload and advances the offset, or
- *       {@link #abortChunk} discards them and leaves the upload exactly as it was.</li>
+ * <li>{@link #stageChunk} streams the bytes into place at {@code offset} but must
+ * <em>not</em> advance the upload's offset;</li>
+ * <li>{@link #commitChunk} makes them part of the upload and advances the offset, or
+ * {@link #abortChunk} discards them and leaves the upload exactly as it was.</li>
  * </ol>
  * The framework holds the upload's lock ({@link #acquireLock}) around the whole sequence. It
  * never stages a chunk it knows to be empty; a length-less body that turns out to be empty is
@@ -102,9 +103,9 @@ public interface UploadStore {
      * missing upload or a stale offset, must be a failure of the returned {@code Uni}, never a
      * synchronous throw.
      *
-     * @param data           the chunk, as a backpressured stream of buffers; subscribe exactly once
+     * @param data the chunk, as a backpressured stream of buffers; subscribe exactly once
      * @param expectedLength the declared chunk length in bytes, for backends that must know it up
-     *                       front (S3 needs a content length per part); {@code -1} if unknown
+     *        front (S3 needs a content length per part); {@code -1} if unknown
      * @return the number of bytes actually staged
      * @throws UploadNotFoundException (as a failure) if {@code id} does not exist
      * @throws OffsetMismatchException (as a failure) if {@code offset} is not the upload's current offset
@@ -141,7 +142,7 @@ public interface UploadStore {
      * the files.
      *
      * @throws UploadStoreException (as a failure) if the join failed; the final upload should
-     *                              then still be safe to retry
+     *         then still be safe to retry
      */
     Uni<Void> concatenate(String finalId, List<String> sourceIds);
 

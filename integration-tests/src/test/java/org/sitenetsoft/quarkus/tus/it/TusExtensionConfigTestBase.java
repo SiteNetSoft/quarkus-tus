@@ -1,9 +1,9 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import org.junit.jupiter.api.Test;
-
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.containsString;
+
+import org.junit.jupiter.api.Test;
 
 /**
  * Configuration-related TUS tests (HTTP-only, no CDI injection required).

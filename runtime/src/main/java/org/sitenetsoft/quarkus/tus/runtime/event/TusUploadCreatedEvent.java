@@ -5,5 +5,5 @@ public record TusUploadCreatedEvent(
         long totalSize,
         boolean deferredLength,
         boolean partial,
-        String metadata
-) {}
+        String metadata) {
+}

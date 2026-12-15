@@ -1,20 +1,21 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Duration;
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.sitenetsoft.quarkus.tus.client.runtime.config.TusClientRuntimeConfig;
 import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
 
-import java.time.Duration;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
 
 /**
  * A chunk size of zero would spin the chunk loop forever; a negative one is nonsense; and one past
@@ -55,7 +56,7 @@ class TusClientChunkSizeValidationTest {
         var e = assertThrows(IllegalArgumentException.class,
                 () -> new TusClientProducer().validateConfig(null, configWithChunkSize(chunkSize)));
         assertTrue(e.getMessage().contains("quarkus.tus.client.chunk-size")
-                        && e.getMessage().contains(Long.toString(chunkSize)),
+                && e.getMessage().contains(Long.toString(chunkSize)),
                 "message should name the property and the offending value: " + e.getMessage());
     }
 

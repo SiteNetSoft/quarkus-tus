@@ -1,11 +1,11 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import org.sitenetsoft.quarkus.tus.client.runtime.error.*;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import org.sitenetsoft.quarkus.tus.client.runtime.error.*;
 
 public final class TusClientUtils {
 
@@ -28,18 +28,18 @@ public final class TusClientUtils {
         }
 
         return metadata.entrySet().stream()
-            .map(entry -> {
-                String key = entry.getKey();
-                validateKey(key);
-                String value = entry.getValue();
-                if (value == null || value.isEmpty()) {
-                    return key;
-                }
-                String encoded = Base64.getEncoder()
-                    .encodeToString(value.getBytes(StandardCharsets.UTF_8));
-                return key + " " + encoded;
-            })
-            .collect(Collectors.joining(","));
+                .map(entry -> {
+                    String key = entry.getKey();
+                    validateKey(key);
+                    String value = entry.getValue();
+                    if (value == null || value.isEmpty()) {
+                        return key;
+                    }
+                    String encoded = Base64.getEncoder()
+                            .encodeToString(value.getBytes(StandardCharsets.UTF_8));
+                    return key + " " + encoded;
+                })
+                .collect(Collectors.joining(","));
     }
 
     /**

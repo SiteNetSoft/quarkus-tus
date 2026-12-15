@@ -1,15 +1,16 @@
 package org.sitenetsoft.quarkus.tus.client.runtime.source;
 
+import java.nio.file.Path;
+
 import io.smallrye.mutiny.Multi;
 import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
 
-import java.nio.file.Path;
-
 /**
  * A source of upload bytes that the client can read in independently addressable slices.
  *
- * <p>Implementations backed by durable storage (such as a file) are {@link #replayable()}: calling
+ * <p>
+ * Implementations backed by durable storage (such as a file) are {@link #replayable()}: calling
  * {@link #slice(long)} more than once, or with different offsets, always yields correct, independent
  * data. That re-readability is what gates resume, checksum verification, and parallel concatenation
  * uploads. A source built from a single in-flight {@code Multi} (see {@link #oneShot(Multi, long)}) is
@@ -52,7 +53,7 @@ public interface UploadSource {
      * mode: the data can only be consumed once, from offset zero, so resume, checksum, and parallel
      * upload are unavailable for it.
      *
-     * @param data           the single-use stream of bytes to upload
+     * @param data the single-use stream of bytes to upload
      * @param declaredLength the total length of {@code data}, or {@code -1} if unknown
      */
     static UploadSource oneShot(Multi<Buffer> data, long declaredLength) {

@@ -4,6 +4,7 @@ import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.sitenetsoft.quarkus.tus.runtime.TusUtils;
 
@@ -34,8 +35,7 @@ public class TusAuthFilter implements ContainerRequestFilter {
             requestContext.abortWith(
                     Response.status(Response.Status.UNAUTHORIZED)
                             .entity("Authentication required")
-                            .build()
-            );
+                            .build());
         }
     }
 

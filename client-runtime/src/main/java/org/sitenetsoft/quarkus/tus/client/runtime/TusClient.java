@@ -1,23 +1,5 @@
 package org.sitenetsoft.quarkus.tus.client.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.smallrye.mutiny.Uni;
-import io.smallrye.mutiny.subscription.MultiSubscriber;
-import io.vertx.core.buffer.Buffer;
-import org.jboss.logging.Logger;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusCapabilityException;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusChecksumMismatchException;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusClientException;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusOffsetMismatchException;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusProtocolException;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusServerErrorException;
-import org.sitenetsoft.quarkus.tus.client.runtime.error.TusUploadLockedException;
-import org.sitenetsoft.quarkus.tus.client.runtime.model.TusServerCapabilities;
-import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUpload;
-import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadProgress;
-import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadResult;
-import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
-
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -33,16 +15,37 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
+import org.jboss.logging.Logger;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusCapabilityException;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusChecksumMismatchException;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusClientException;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusOffsetMismatchException;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusProtocolException;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusServerErrorException;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusUploadLockedException;
+import org.sitenetsoft.quarkus.tus.client.runtime.model.TusServerCapabilities;
+import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUpload;
+import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadProgress;
+import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUploadResult;
+import org.sitenetsoft.quarkus.tus.client.runtime.source.UploadSource;
+
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.subscription.MultiSubscriber;
+import io.vertx.core.buffer.Buffer;
+
 /**
  * High-level TUS client: capability discovery, creation, and the chunked upload loop, on top of the
  * low-level {@link TusProtocolClient}.
  *
- * <p>Covers the sequential chunk loop, checksum digesting ({@code Upload-Checksum} per chunk),
+ * <p>
+ * Covers the sequential chunk loop, checksum digesting ({@code Upload-Checksum} per chunk),
  * defer-length and one-shot sources (a paced, single-pass drain), and parallel upload via the
  * concatenation extension. Anything the server or the source can't support is rejected eagerly with
  * a typed {@link TusClientException} before any request goes out, never silently downgraded.
  *
- * <p><strong>Retry/resume:</strong> a chunk PATCH that fails with a retryable error — a 5xx
+ * <p>
+ * <strong>Retry/resume:</strong> a chunk PATCH that fails with a retryable error — a 5xx
  * ({@link org.sitenetsoft.quarkus.tus.client.runtime.error.TusServerErrorException}), a 409 offset
  * conflict ({@link org.sitenetsoft.quarkus.tus.client.runtime.error.TusOffsetMismatchException}), a
  * 423 lock still held ({@link org.sitenetsoft.quarkus.tus.client.runtime.error.TusUploadLockedException}),
@@ -61,7 +64,8 @@ import java.util.function.Consumer;
  * bounds a run of consecutive failures, not the whole upload. The initial {@code create()} call itself
  * is not retried by this loop — a failure there propagates as-is.
  *
- * <p><strong>Memory:</strong> one chunk is held in memory per in-flight PATCH (the checksum path
+ * <p>
+ * <strong>Memory:</strong> one chunk is held in memory per in-flight PATCH (the checksum path
  * collects it to digest it; the plain path holds at most that much in the request pipeline), so the
  * heap footprint is roughly {@code parallelism × chunkSize}.
  */
@@ -280,7 +284,8 @@ public class TusClient {
      * Bounded to {@code parallelism} concurrent partials at a time; the final concatenate lists the
      * partials' URLs in their original range order regardless of which one finished uploading first.
      *
-     * <p><strong>Fail-fast:</strong> {@code merge} propagates the first partial's failure as soon as
+     * <p>
+     * <strong>Fail-fast:</strong> {@code merge} propagates the first partial's failure as soon as
      * it occurs and cancels every other still-in-flight partial's {@code Uni} rather than waiting for
      * the remaining partials to finish first -- one partial exhausting its retry budget ends the whole
      * parallel upload promptly instead of after every sibling partial has also run to completion or
@@ -428,7 +433,8 @@ public class TusClient {
     /**
      * Uploads {@code [from, to)} of {@code source} to {@code upload}'s URL.
      *
-     * <p>This is the single retry-budget entry point: it wraps one "attempt" — a run of
+     * <p>
+     * This is the single retry-budget entry point: it wraps one "attempt" — a run of
      * {@link #uploadChunks} over the whole remaining range — in exactly one failure handler per
      * attempt, sharing a single mutable {@code attempt} counter across every retry, so the budget
      * is scoped to the whole range rather than to any one chunk. {@code uploadChunks} itself carries
@@ -463,7 +469,8 @@ public class TusClient {
      * a failure on any chunk propagates, undecorated, straight out to whichever single caller attached
      * a handler (that's {@link #attemptFromOffset}, exactly once per attempt).
      *
-     * <p>Iterative on purpose: an earlier version chained one nested {@code flatMap} per chunk, so
+     * <p>
+     * Iterative on purpose: an earlier version chained one nested {@code flatMap} per chunk, so
      * completing chunk N unwound through N frames. Past roughly ten thousand chunks that overflowed
      * the stack — and on a Vert.x event loop a {@code StackOverflowError} is swallowed, so the
      * {@code Uni} simply never completed. The repetition runs every chunk through the same shallow
@@ -563,7 +570,8 @@ public class TusClient {
      * {@code Upload-Length}) -- {@link #uploadChunks} would re-slice such a source at each new
      * chunk's offset, which a one-shot source rejects past the first slice.
      *
-     * <p>The source's single {@code slice(0)} {@code Multi} is pulled with manual, PATCH-paced demand
+     * <p>
+     * The source's single {@code slice(0)} {@code Multi} is pulled with manual, PATCH-paced demand
      * (one upstream {@code request(1)} at a time) rather than eagerly drained: bytes are accumulated
      * into a buffer bounded at {@code chunkSize}, and as soon as that buffer holds a full chunk it is
      * PATCHed before any more upstream data is requested, so memory use never exceeds one chunk no
@@ -571,7 +579,8 @@ public class TusClient {
      * retry here (a one-shot source cannot be replayed) and no capability check for checksums, since
      * a checksum requires a replayable source and that guard already fired earlier in {@link #upload}.
      *
-     * <p><strong>Cancellation:</strong> the returned {@code Uni} is hand-rolled over an emitter, so
+     * <p>
+     * <strong>Cancellation:</strong> the returned {@code Uni} is hand-rolled over an emitter, so
      * a downstream cancel doesn't reach the source or the drain on its own. {@code onTermination}
      * cancels the source subscription and flips {@code cancelled}, which every entry into the drain
      * (and every chunk PATCH's success continuation) checks first -- so a cancelled upload issues no
@@ -579,7 +588,8 @@ public class TusClient {
      * is not reset (a cancelled Mutiny {@code Uni} over {@code httpClient.request()} only stops
      * listening for the response), so the server may still apply that one chunk.
      *
-     * <p>Once the source completes, any leftover partial chunk is flushed as an ordinary data PATCH.
+     * <p>
+     * Once the source completes, any leftover partial chunk is flushed as an ordinary data PATCH.
      * Then: if {@code knownLength < 0} (defer-length), one final, empty-bodied PATCH declares
      * {@code Upload-Length} as the confirmed final offset, per the extension's contract, even for a
      * completely empty source. If {@code knownLength >= 0}, the length was already declared at

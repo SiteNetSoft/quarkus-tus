@@ -1,13 +1,14 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.quarkus.test.junit.QuarkusTest;
-import io.quarkus.test.junit.QuarkusTestProfile;
-import io.quarkus.test.junit.TestProfile;
-import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
 
 import java.util.Map;
 
-import static io.restassured.RestAssured.given;
+import org.junit.jupiter.api.Test;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 
 /**
  * With {@code quarkus.tus.method-override-enabled=false} the filter is not registered at all,

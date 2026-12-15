@@ -1,11 +1,12 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.smallrye.mutiny.Uni;
+import java.time.Duration;
+import java.util.Optional;
+
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 
-import java.time.Duration;
-import java.util.Optional;
+import io.smallrye.mutiny.Uni;
 
 /**
  * Awaits {@link UploadStore}'s asynchronous methods, for tests that poke the store directly.

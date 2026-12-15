@@ -1,7 +1,8 @@
 package org.sitenetsoft.quarkus.tus.it;
 
-import io.restassured.response.Response;
-import org.junit.jupiter.api.Test;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.security.MessageDigest;
 import java.time.ZonedDateTime;
@@ -9,9 +10,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Base64;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.CoreMatchers.notNullValue;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
+import io.restassured.response.Response;
 
 /**
  * HTTP-only TUS protocol tests (no CDI injection required).
@@ -395,8 +396,7 @@ abstract class TusUploadTestBase {
                 .header("Upload-Expires", notNullValue())
                 .extract().header("Upload-Expires");
 
-        assertDoesNotThrow(() ->
-                ZonedDateTime.parse(expiresHeader, DateTimeFormatter.RFC_1123_DATE_TIME));
+        assertDoesNotThrow(() -> ZonedDateTime.parse(expiresHeader, DateTimeFormatter.RFC_1123_DATE_TIME));
     }
 
     @Test
@@ -411,8 +411,7 @@ abstract class TusUploadTestBase {
                 .header("Upload-Expires", notNullValue())
                 .extract().header("Upload-Expires");
 
-        assertDoesNotThrow(() ->
-                ZonedDateTime.parse(expiresHeader, DateTimeFormatter.RFC_1123_DATE_TIME));
+        assertDoesNotThrow(() -> ZonedDateTime.parse(expiresHeader, DateTimeFormatter.RFC_1123_DATE_TIME));
     }
 
     @Test

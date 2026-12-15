@@ -1,14 +1,15 @@
 package org.sitenetsoft.quarkus.tus.runtime.model;
 
+import java.io.StringReader;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
 import jakarta.json.Json;
 import jakarta.json.JsonArrayBuilder;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
 import jakarta.json.JsonString;
-import java.io.StringReader;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 public class UploadInfo {
 
@@ -24,40 +25,93 @@ public class UploadInfo {
     private String uploaderId;
     private Instant lastActivity;
 
-    public long getEntityLength() { return entityLength; }
-    public void setEntityLength(long entityLength) { this.entityLength = entityLength; }
+    public long getEntityLength() {
+        return entityLength;
+    }
 
-    public long getOffset() { return offset; }
-    public void setOffset(long offset) { this.offset = offset; }
+    public void setEntityLength(long entityLength) {
+        this.entityLength = entityLength;
+    }
 
-    public String getMetadata() { return metadata; }
-    public void setMetadata(String metadata) { this.metadata = metadata; }
+    public long getOffset() {
+        return offset;
+    }
 
-    public boolean isPartial() { return isPartial; }
-    public void setPartial(boolean partial) { isPartial = partial; }
+    public void setOffset(long offset) {
+        this.offset = offset;
+    }
 
-    public String getUploadConcatMergedValue() { return uploadConcatMergedValue; }
+    public String getMetadata() {
+        return metadata;
+    }
+
+    public void setMetadata(String metadata) {
+        this.metadata = metadata;
+    }
+
+    public boolean isPartial() {
+        return isPartial;
+    }
+
+    public void setPartial(boolean partial) {
+        isPartial = partial;
+    }
+
+    public String getUploadConcatMergedValue() {
+        return uploadConcatMergedValue;
+    }
+
     public void setUploadConcatMergedValue(String uploadConcatMergedValue) {
         this.uploadConcatMergedValue = uploadConcatMergedValue;
     }
 
-    public Instant getExpiresAt() { return expiresAt; }
-    public void setExpiresAt(Instant expiresAt) { this.expiresAt = expiresAt; }
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
 
-    public boolean isDeferredLength() { return deferredLength; }
-    public void setDeferredLength(boolean deferredLength) { this.deferredLength = deferredLength; }
+    public void setExpiresAt(Instant expiresAt) {
+        this.expiresAt = expiresAt;
+    }
 
-    public boolean isFinalConcat() { return isFinalConcat; }
-    public void setFinalConcat(boolean finalConcat) { isFinalConcat = finalConcat; }
+    public boolean isDeferredLength() {
+        return deferredLength;
+    }
 
-    public List<String> getPartialIds() { return partialIds; }
-    public void setPartialIds(List<String> partialIds) { this.partialIds = partialIds; }
+    public void setDeferredLength(boolean deferredLength) {
+        this.deferredLength = deferredLength;
+    }
 
-    public String getUploaderId() { return uploaderId; }
-    public void setUploaderId(String uploaderId) { this.uploaderId = uploaderId; }
+    public boolean isFinalConcat() {
+        return isFinalConcat;
+    }
 
-    public Instant getLastActivity() { return lastActivity; }
-    public void setLastActivity(Instant lastActivity) { this.lastActivity = lastActivity; }
+    public void setFinalConcat(boolean finalConcat) {
+        isFinalConcat = finalConcat;
+    }
+
+    public List<String> getPartialIds() {
+        return partialIds;
+    }
+
+    public void setPartialIds(List<String> partialIds) {
+        this.partialIds = partialIds;
+    }
+
+    public String getUploaderId() {
+        return uploaderId;
+    }
+
+    public void setUploaderId(String uploaderId) {
+        this.uploaderId = uploaderId;
+    }
+
+    public Instant getLastActivity() {
+        return lastActivity;
+    }
+
+    public void setLastActivity(Instant lastActivity) {
+        this.lastActivity = lastActivity;
+    }
 
     /**
      * Checks if all partial uploads for this final concat are complete.

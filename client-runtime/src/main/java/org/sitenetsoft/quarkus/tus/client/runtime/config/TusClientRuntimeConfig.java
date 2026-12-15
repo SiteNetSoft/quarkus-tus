@@ -1,12 +1,12 @@
 package org.sitenetsoft.quarkus.tus.client.runtime.config;
 
+import java.time.Duration;
+import java.util.Optional;
+
 import io.quarkus.runtime.annotations.ConfigPhase;
 import io.quarkus.runtime.annotations.ConfigRoot;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
-
-import java.time.Duration;
-import java.util.Optional;
 
 @ConfigMapping(prefix = "quarkus.tus.client")
 @ConfigRoot(phase = ConfigPhase.RUN_TIME)

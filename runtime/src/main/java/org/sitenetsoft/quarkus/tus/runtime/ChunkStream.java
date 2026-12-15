@@ -1,10 +1,5 @@
 package org.sitenetsoft.quarkus.tus.runtime;
 
-import io.smallrye.mutiny.Multi;
-import io.vertx.core.buffer.Buffer;
-import io.vertx.ext.web.RoutingContext;
-import io.vertx.mutiny.core.http.HttpServerRequest;
-
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
@@ -12,6 +7,11 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+
+import io.smallrye.mutiny.Multi;
+import io.vertx.core.buffer.Buffer;
+import io.vertx.ext.web.RoutingContext;
+import io.vertx.mutiny.core.http.HttpServerRequest;
 
 /**
  * The request body as a backpressured {@link Multi} of buffers, observed on the way through:
@@ -34,15 +34,15 @@ final class ChunkStream {
     private final AtomicReference<ChunkLimitExceededException> limitExceeded = new AtomicReference<>();
 
     /**
-     * @param digest        the digest to feed, or null when no checksum was requested
-     * @param maxChunkSize  fail past this many bytes with {@code Kind.CHUNK_SIZE}
-     * @param maxRemaining  fail past this many bytes with {@code remainingKind}
+     * @param digest the digest to feed, or null when no checksum was requested
+     * @param maxChunkSize fail past this many bytes with {@code Kind.CHUNK_SIZE}
+     * @param maxRemaining fail past this many bytes with {@code remainingKind}
      * @param remainingKind the kind to raise for {@code maxRemaining} -- {@code ENTITY_LENGTH}
-     *                      while the upload's declared length bounds it, {@code MAX_SIZE} while
-     *                      the length is still deferred and the server-wide cap bounds it instead
+     *        while the upload's declared length bounds it, {@code MAX_SIZE} while
+     *        the length is still deferred and the server-wide cap bounds it instead
      */
     ChunkStream(RoutingContext routingContext, MessageDigest digest, long maxChunkSize, long maxRemaining,
-                ChunkLimitExceededException.Kind remainingKind) {
+            ChunkLimitExceededException.Kind remainingKind) {
         this.digest = digest;
         io.vertx.core.http.HttpServerRequest request = routingContext.request();
         this.multi = HttpServerRequest.newInstance(request).toMulti()
