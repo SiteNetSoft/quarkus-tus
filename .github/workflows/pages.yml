@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -42,12 +42,12 @@ jobs:
         run: npm run build
         working-directory: docs/site
 
-      - uses: actions/configure-pages@v6
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: build/site
 
   deploy:
     needs: build
-    uses: SiteNetSoft/GitHub-Actions/.github/workflows/deploy-pages.yml@master
+    uses: SiteNetSoft/GitHub-Actions/.github/workflows/deploy-pages.yml@12137ac4ca02e9a5a0c057ba499f3496eddeac6b # master 2026-08-22

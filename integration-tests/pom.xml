@@ -12,6 +12,7 @@
   <properties>
     <maven.deploy.skip>true</maven.deploy.skip>
     <maven.install.skip>true</maven.install.skip>
+    <native.surefire.skip>false</native.surefire.skip>
   </properties>
 
   <dependencies>
@@ -174,6 +175,17 @@
         <quarkus.native.enabled>true</quarkus.native.enabled>
         <quarkus.package.jar.enabled>false</quarkus.package.jar.enabled>
       </properties>
+      <build>
+        <plugins>
+          <!-- -Dnative.surefire.skip skips the JVM tests here when only the native ITs should run -->
+          <plugin>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <skipTests>${native.surefire.skip}</skipTests>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
   </profiles>
 </project>
