@@ -146,11 +146,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up GraalVM
-        uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
+      - name: Set up Java 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
+          distribution: temurin
           java-version: '25'
-          distribution: 'graalvm'
 
       - name: Restore the Maven repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -160,9 +160,10 @@ jobs:
           restore-keys: maven-pinned-
 
       # Builds the native image and runs the *IT classes against it; the JVM tests of
-      # integration-tests already ran in the build job.
+      # integration-tests already ran in the build job. The image is built in the Mandrel builder
+      # container of this Quarkus version, so the builder always matches Quarkus.
       - name: Build and test native image
-        run: ./mvnw -B install -Dno-format -Dnative -Dnative.surefire.skip=true -pl integration-tests -am
+        run: ./mvnw -B install -Dno-format -Dnative -Dquarkus.native.container-build=true -Dnative.surefire.skip=true -pl integration-tests -am
 
   quarkus-main:
     name: Quarkus main
