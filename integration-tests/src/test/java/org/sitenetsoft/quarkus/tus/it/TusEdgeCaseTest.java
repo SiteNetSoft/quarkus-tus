@@ -345,7 +345,7 @@ class TusEdgeCaseTest {
                         req.putHeader("Upload-Length", String.valueOf(data.length + more.length));
                         req.putHeader("Content-Type", "application/offset+octet-stream");
                         req.setChunked(true); // no Content-Length; over h2 this is just DATA frames
-                        return req.write(io.vertx.mutiny.core.buffer.Buffer.buffer(data))
+                        return req.write(io.vertx.core.buffer.Buffer.buffer(data))
                                 .chain(() -> req.end())
                                 .chain(() -> req.response());
                     })
@@ -364,7 +364,7 @@ class TusEdgeCaseTest {
                         req.putHeader("Upload-Offset", String.valueOf(data.length));
                         req.putHeader("Content-Type", "application/offset+octet-stream");
                         req.setChunked(true);
-                        return req.write(io.vertx.mutiny.core.buffer.Buffer.buffer(more))
+                        return req.write(io.vertx.core.buffer.Buffer.buffer(more))
                                 .chain(() -> req.end())
                                 .chain(() -> req.response());
                     })
@@ -372,7 +372,7 @@ class TusEdgeCaseTest {
             assertEquals(204, patched.statusCode());
             assertEquals(String.valueOf(data.length + more.length), patched.getHeader("Upload-Offset"));
         } finally {
-            client.closeAndAwait();
+            client.close().await().indefinitely();
         }
     }
 

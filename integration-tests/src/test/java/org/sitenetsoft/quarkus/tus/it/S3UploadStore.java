@@ -318,7 +318,11 @@ public class S3UploadStore implements UploadStore {
                         GetObjectRequest.builder().bucket(bucket).key(id).build(),
                         AsyncResponseTransformer.toPublisher()))
                 .onItem().transformToMulti(publisher -> Multi.createFrom().publisher(AdaptersToFlow.publisher(publisher)))
-                .onItem().transform(bb -> Buffer.buffer(io.netty.buffer.Unpooled.wrappedBuffer(bb)));
+                .onItem().transform(bb -> {
+                    byte[] bytes = new byte[bb.remaining()];
+                    bb.get(bytes);
+                    return Buffer.buffer(bytes);
+                });
     }
 
     // ---- discard, locks, cleanup ----

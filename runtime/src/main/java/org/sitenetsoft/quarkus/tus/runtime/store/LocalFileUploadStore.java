@@ -286,7 +286,7 @@ public class LocalFileUploadStore implements UploadStore {
 
     /** Runs {@code work} on a Vert.x worker; a thrown exception fails the Uni. */
     private <T> Uni<T> blocking(java.util.concurrent.Callable<T> work) {
-        return vertx.executeBlocking(Uni.createFrom().item(() -> {
+        return vertx.executeBlocking(() -> {
             try {
                 return work.call();
             } catch (RuntimeException e) {
@@ -294,7 +294,7 @@ public class LocalFileUploadStore implements UploadStore {
             } catch (Exception e) {
                 throw new UploadStoreException(e.getMessage(), e);
             }
-        }), false);
+        }, false);
     }
 
     @Override
@@ -344,7 +344,7 @@ public class LocalFileUploadStore implements UploadStore {
                                 // The lock spans the whole transfer; a slow client must not
                                 // look abandoned while its bytes are still arriving.
                                 touchLock(id, owner);
-                                return asyncFile.write(io.vertx.mutiny.core.buffer.Buffer.newInstance(buf))
+                                return asyncFile.write(buf)
                                         .replaceWith((long) buf.length());
                             })
                             .collect().with(Collectors.summingLong(Long::longValue))
@@ -411,7 +411,7 @@ public class LocalFileUploadStore implements UploadStore {
             return Uni.createFrom().failure(superseded);
         }
         // Metadata persistence is blocking file I/O; keep it off the event loop.
-        return vertx.executeBlocking(Uni.createFrom().item(() -> {
+        return vertx.executeBlocking(() -> {
             // If the upload was discarded while this write was in flight, persisting
             // would recreate a .meta for an upload whose data file is gone.
             if (uploads.get(id) != info) {
@@ -422,7 +422,7 @@ public class LocalFileUploadStore implements UploadStore {
             info.setLastActivity(Instant.now());
             persistMetadata(id, info);
             return null;
-        }), false).replaceWithVoid();
+        }, false).replaceWithVoid();
     }
 
     @Override
@@ -468,13 +468,13 @@ public class LocalFileUploadStore implements UploadStore {
 
     /** Cuts the file back to {@code offset}, dropping whatever a stage left past it. */
     private Uni<Void> truncateStaged(String id, long offset) {
-        return vertx.executeBlocking(Uni.createFrom().item(() -> {
+        return vertx.executeBlocking(() -> {
             Path file = safePath(id);
             if (Files.exists(file)) {
                 truncateToOffset(file, offset);
             }
             return null;
-        }), false).replaceWithVoid();
+        }, false).replaceWithVoid();
     }
 
     @Override
@@ -504,14 +504,14 @@ public class LocalFileUploadStore implements UploadStore {
                                                 .eventually(in::close)))
                         .collect().last()
                         .eventually(out::close))
-                .flatMap(v -> vertx.executeBlocking(Uni.createFrom().item(() -> {
+                .flatMap(v -> vertx.executeBlocking(() -> {
                     finalInfo.setOffset(finalInfo.getEntityLength());
                     finalInfo.setFinalConcat(false);
                     finalInfo.setPartialIds(null);
                     finalInfo.setLastActivity(Instant.now());
                     persistMetadata(finalId, finalInfo);
                     return null;
-                }), false))
+                }, false))
                 .replaceWithVoid()
                 .onFailure().call(e -> {
                     LOG.errorf(e, "Failed to concatenate into %s — truncating partial merge", finalId);

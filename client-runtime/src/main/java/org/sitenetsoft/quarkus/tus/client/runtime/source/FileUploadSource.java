@@ -50,7 +50,6 @@ class FileUploadSource implements UploadSource {
 
     private Multi<Buffer> readAndClose(AsyncFile asyncFile) {
         return asyncFile.toMulti()
-                .map(io.vertx.mutiny.core.buffer.Buffer::getDelegate)
                 .onTermination().call((failure, cancelled) -> {
                     // A slice is usually cancelled once a chunk's worth has been read, while the file
                     // still has a read in flight. Closing completes that read with a

@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 
 /**
  * In-process Vert.x HttpServer for tests: enqueue canned responses, capture what the client
@@ -31,6 +32,7 @@ final class ScriptedTusServer implements AutoCloseable {
     private final Vertx vertx;
     private final ConcurrentLinkedDeque<Canned> responses = new ConcurrentLinkedDeque<>();
     private final Map<String, ConcurrentLinkedDeque<Canned>> routed = new ConcurrentHashMap<>();
+    private final Map<String, Function<Recorded, Canned>> handlers = new ConcurrentHashMap<>();
     private final List<Recorded> recorded = new CopyOnWriteArrayList<>();
     private HttpServer server;
     private int port;
@@ -54,6 +56,15 @@ final class ScriptedTusServer implements AutoCloseable {
                 .addAll(List.of(responses));
     }
 
+    /**
+     * Answers every {@code (method, path)} request with a response computed from the request,
+     * consulted after the scripted FIFOs. Needed when the right answer depends on what the
+     * client sent rather than on arrival order.
+     */
+    void handle(String method, String path, Function<Recorded, Canned> handler) {
+        handlers.put(routeKey(method, path), handler);
+    }
+
     private static String routeKey(String method, String path) {
         return method + " " + path;
     }
@@ -69,12 +80,17 @@ final class ScriptedTusServer implements AutoCloseable {
     void start() throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
         server = vertx.createHttpServer().requestHandler(req -> req.bodyHandler(body -> {
-            recorded.add(new Recorded(req.method().name(), req.path(),
-                    MultiMap.caseInsensitiveMultiMap().addAll(req.headers()), body.copy()));
-            ConcurrentLinkedDeque<Canned> perPath = routed.get(routeKey(req.method().name(), req.path()));
+            Recorded request = new Recorded(req.method().name(), req.path(),
+                    MultiMap.caseInsensitiveMultiMap().addAll(req.headers()), body.copy());
+            recorded.add(request);
+            String key = routeKey(req.method().name(), req.path());
+            ConcurrentLinkedDeque<Canned> perPath = routed.get(key);
             Canned canned = perPath != null ? perPath.pollFirst() : null;
             if (canned == null) {
                 canned = responses.pollFirst();
+            }
+            if (canned == null && handlers.containsKey(key)) {
+                canned = handlers.get(key).apply(request);
             }
             if (canned == null) {
                 req.response().setStatusCode(599).end();
@@ -84,7 +100,7 @@ final class ScriptedTusServer implements AutoCloseable {
             canned.headers().forEach(response::putHeader);
             response.end(canned.body());
         }));
-        server.listen(0, "localhost", ar -> {
+        server.listen(0, "localhost").onComplete(ar -> {
             if (ar.succeeded()) {
                 port = ar.result().actualPort();
             }
@@ -104,7 +120,7 @@ final class ScriptedTusServer implements AutoCloseable {
             return;
         }
         CountDownLatch latch = new CountDownLatch(1);
-        server.close(ar -> latch.countDown());
+        server.close().onComplete(ar -> latch.countDown());
         try {
             latch.await(10, TimeUnit.SECONDS);
         } catch (InterruptedException e) {

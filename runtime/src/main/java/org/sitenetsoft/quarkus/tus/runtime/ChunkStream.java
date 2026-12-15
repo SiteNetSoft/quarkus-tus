@@ -52,7 +52,6 @@ final class ChunkStream {
                         request.response().writeContinue();
                     }
                 })
-                .onItem().transform(io.vertx.mutiny.core.buffer.Buffer::getDelegate)
                 .onItem().invoke(buffer -> {
                     long total = count.addAndGet(buffer.length());
                     if (total > maxChunkSize) {
@@ -63,7 +62,7 @@ final class ChunkStream {
                         throw limit(new ChunkLimitExceededException(remainingKind, maxRemaining));
                     }
                     if (digest != null) {
-                        digest.update(buffer.getByteBuf().nioBuffer());
+                        digest.update(buffer.getBytes());
                     }
                 });
     }

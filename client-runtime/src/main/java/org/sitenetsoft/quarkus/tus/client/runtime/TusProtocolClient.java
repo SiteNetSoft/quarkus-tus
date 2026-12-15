@@ -154,9 +154,7 @@ public class TusProtocolClient {
                         } else {
                             req.putHeader("Transfer-Encoding", "chunked");
                         }
-                        Multi<io.vertx.mutiny.core.buffer.Buffer> mutinyBody =
-                                body.map(io.vertx.mutiny.core.buffer.Buffer::newInstance);
-                        return req.send(mutinyBody);
+                        return req.send(body);
                     }
                     return req.send();
                 })

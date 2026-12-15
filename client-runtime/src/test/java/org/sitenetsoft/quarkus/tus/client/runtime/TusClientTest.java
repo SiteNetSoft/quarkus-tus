@@ -279,11 +279,14 @@ class TusClientTest {
                 Canned.of(201, Map.of("Tus-Resumable", "1.0.0", "Location", "/tus/p0")),
                 Canned.of(201, Map.of("Tus-Resumable", "1.0.0", "Location", "/tus/p1")),
                 Canned.of(201, Map.of("Tus-Resumable", "1.0.0", "Location", "/tus/final")));
-        server.route("PATCH", "/tus/p0",
-                Canned.of(423, Map.of("Tus-Resumable", "1.0.0")),
-                Canned.of(204, Map.of("Tus-Resumable", "1.0.0", "Upload-Offset", "6")));
+        server.route("PATCH", "/tus/p0", Canned.of(423, Map.of("Tus-Resumable", "1.0.0")));
         server.route("HEAD", "/tus/p0", Canned.of(200, Map.of("Tus-Resumable", "1.0.0", "Upload-Offset", "0")));
-        server.route("PATCH", "/tus/p1", Canned.of(204, Map.of("Tus-Resumable", "1.0.0", "Upload-Offset", "5")));
+        // Which range lands on which partial depends on arrival order, so each PATCH answer
+        // acknowledges the bytes that PATCH carried.
+        for (String partial : List.of("/tus/p0", "/tus/p1")) {
+            server.handle("PATCH", partial, r -> Canned.of(204, Map.of("Tus-Resumable", "1.0.0",
+                    "Upload-Offset", String.valueOf(r.body().length()))));
+        }
         var result = client.upload(TusUploadRequest.builder(sourceOf("hello world")).parallelism(2).chunkSize(6).build())
                 .await().atMost(TIMEOUT);
         assertEquals(11, result.bytesUploaded());
@@ -630,9 +633,12 @@ class TusClientTest {
                                      Canned.of(201, Map.of("Tus-Resumable", "1.0.0", "Location", "/tus/p2")),
                                      Canned.of(201, Map.of("Tus-Resumable", "1.0.0", "Location", "/tus/p3")),
                                      Canned.of(201, Map.of("Tus-Resumable", "1.0.0", "Location", "/tus/fin")));
-        server.route("PATCH", "/tus/p1", Canned.of(204, Map.of("Tus-Resumable", "1.0.0", "Upload-Offset", "4")));
-        server.route("PATCH", "/tus/p2", Canned.of(204, Map.of("Tus-Resumable", "1.0.0", "Upload-Offset", "4")));
-        server.route("PATCH", "/tus/p3", Canned.of(204, Map.of("Tus-Resumable", "1.0.0", "Upload-Offset", "3")));
+        // Which range lands on which partial depends on arrival order, so each PATCH answer
+        // acknowledges the bytes that PATCH carried.
+        for (String partial : List.of("/tus/p1", "/tus/p2", "/tus/p3")) {
+            server.handle("PATCH", partial, r -> Canned.of(204, Map.of("Tus-Resumable", "1.0.0",
+                    "Upload-Offset", String.valueOf(r.body().length()))));
+        }
         var result = client.upload(TusUploadRequest.builder(sourceOf("hello world"))   // 11 bytes / 3
                 .parallelism(3).build()).await().atMost(TIMEOUT);
         assertEquals(11, result.bytesUploaded());

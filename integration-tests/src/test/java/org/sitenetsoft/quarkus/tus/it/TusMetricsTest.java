@@ -46,7 +46,9 @@ class TusMetricsTest {
                 .when().get("/q/metrics")
                 .then()
                 .statusCode(200)
-                .body(containsString("tus_uploads_created_total"))
+                // The Prometheus client drops the reserved "_created" suffix: tus.uploads.created
+                // is exposed as tus_uploads_total.
+                .body(containsString("tus_uploads_total"))
                 .body(containsString("tus_uploads_completed_total"))
                 .body(containsString("tus_uploads_terminated_total"))
                 .body(containsString("tus_chunks_received_total"));

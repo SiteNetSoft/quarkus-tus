@@ -748,7 +748,7 @@ public class TusUploadResource {
             return;
         }
         if (contentLength != null && contentLength > tusRuntimeConfig.maxChunkSize()) {
-            routingContext.response().endHandler(v -> routingContext.response().close());
+            routingContext.response().endHandler(v -> request.connection().close());
             return;
         }
         request.handler(null);
