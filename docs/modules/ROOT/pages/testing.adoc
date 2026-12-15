@@ -214,24 +214,23 @@ class TusUploadIT extends TusUploadTestBase {
 
 === Running IT Tests
 
-The project provides dedicated Gradle tasks:
+Failsafe runs the `*IT` classes against the packaged JAR in the `verify` phase:
 
 [source,bash]
 ----
-# Run @QuarkusIntegrationTest tests against the packaged JAR
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :integration-tests:integrationTest
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw verify -pl integration-tests -am
 ----
 
 NOTE: `@QuarkusIntegrationTest` classes cannot use `@TestProfile` — they run against the packaged app with its built-in configuration.
 
 == Native Image Testing
 
-The same `@QuarkusIntegrationTest` classes can test a GraalVM native binary. No code changes are needed — just set the `quarkus.native.enabled` system property:
+The same `@QuarkusIntegrationTest` classes can test a GraalVM native binary. No code changes are needed. Activate the `native` profile:
 
 [source,bash]
 ----
 # Requires GraalVM or Mandrel installed
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :integration-tests:nativeIntegrationTest
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw verify -Dnative -pl integration-tests -am
 ----
 
 This builds a native binary and runs all `*IT` test classes against it.
@@ -243,7 +242,8 @@ test module only — it is never packaged into `quarkus-tus` or `quarkus-tus-dep
 
 [source,bash]
 ----
-./gradlew :integration-tests:quarkusDev
+./mvnw install -DskipTests -pl integration-tests -am
+./mvnw quarkus:dev -pl integration-tests
 # then open http://localhost:8080/
 ----
 

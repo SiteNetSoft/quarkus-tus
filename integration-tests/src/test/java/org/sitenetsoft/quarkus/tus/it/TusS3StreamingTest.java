@@ -22,8 +22,8 @@ import io.quarkus.test.junit.TestProfile;
  * ever held; a 12 MB PATCH must arrive as three parts with the store never holding more than
  * about one part, and 400 MB must go through the 512 MB test JVM the same way.
  * <p>
- * Runs only with {@code TUS_S3_ENDPOINT} set (MinIO: {@code podman run -p 9000:9000
- * -e MINIO_ROOT_USER=minio -e MINIO_ROOT_PASSWORD=minio12345 quay.io/minio/minio server /data}).
+ * Runs only with {@code TUS_S3_ENDPOINT} set (for example Adobe S3Mock:
+ * {@code podman run -p 9000:9090 docker.io/adobe/s3mock}).
  */
 @QuarkusTest
 @TestProfile(S3UploadStoreContractTest.S3Profile.class)

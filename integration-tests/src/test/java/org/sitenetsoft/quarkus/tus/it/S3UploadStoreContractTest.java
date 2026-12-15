@@ -14,7 +14,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;
 
-/** The S3 sample store through the SPI contract, against the S3 at $TUS_S3_ENDPOINT (e.g. MinIO). */
+/** The S3 sample store through the SPI contract, against the S3 at $TUS_S3_ENDPOINT (e.g. S3Mock). */
 @QuarkusTest
 @TestProfile(S3UploadStoreContractTest.S3Profile.class)
 @EnabledIfEnvironmentVariable(named = "TUS_S3_ENDPOINT", matches = ".+")

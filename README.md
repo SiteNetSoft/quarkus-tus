@@ -89,18 +89,20 @@ public class UploadEventHandler {
 
 ## Building from Source
 
-Requires **Java 25** and **Gradle 9.8.0** (wrapper included).
+Requires **Java 25**. Use the Maven wrapper, `./mvnw`.
 
 ```bash
-# Build all modules
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew build
+# Build all modules and run all tests, including the @QuarkusIntegrationTest classes
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw clean install
 
-# Run @QuarkusTest integration tests only
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :integration-tests:test
+# Run the @QuarkusTest integration tests only
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw install -DskipITs -pl integration-tests -am
 
-# Run @QuarkusIntegrationTest tests against the packaged JAR
-JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :integration-tests:integrationTest
+# Run the @QuarkusIntegrationTest tests against the native image (needs GraalVM or Mandrel)
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./mvnw install -Dnative -pl integration-tests -am
 ```
+
+The build formats the sources. CI runs it with `-Dno-format`, which fails on unformatted sources.
 
 ## Architecture
 

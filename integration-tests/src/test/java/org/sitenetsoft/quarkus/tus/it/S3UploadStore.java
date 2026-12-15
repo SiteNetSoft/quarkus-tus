@@ -37,7 +37,7 @@ import software.amazon.awssdk.services.s3.model.*;
  * A streaming S3 {@link UploadStore} — the sample that proves the SPI lets bytes flow
  * client → server → object store without any store buffering a whole chunk. It lives in the test
  * module on purpose: the extension ships no vendor SDK, and this is what a consumer's own S3
- * store can start from. Runs against MinIO or any S3 at {@code $TUS_S3_ENDPOINT}.
+ * store can start from. Runs against S3Mock, MinIO or any S3 at {@code $TUS_S3_ENDPOINT}.
  * <p>
  * Every upload is one S3 multipart upload. {@link #stageChunk} consumes the body stream and
  * uploads a part every {@link #PART_SIZE} bytes as they arrive (S3 refuses smaller non-final

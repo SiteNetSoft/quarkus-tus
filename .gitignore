@@ -1,5 +1,4 @@
-# Gradle
-.gradle/
+# Docs site output (docs/site/build.js)
 build/
 
 # Eclipse

@@ -24,15 +24,15 @@ Five artifacts are published under `org.sitenetsoft`; `integration-tests` is not
 | `AbstractUploadStoreContractTest` for authors of a custom `UploadStore`; test scope only. See xref:storage-spi.adoc#_verifying_your_store_the_contract_test[the contract test].
 |===
 
-IMPORTANT: The artifact ids must stay exactly as above. Each runtime jar's descriptor names its deployment artifact, and Quarkus resolves the deployment module from it at augmentation time. Renaming a module without updating the other breaks every consumer at build time, not at runtime. The ids live in one place, the `publishedArtifactIds` map in the root `build.gradle`; the descriptors and the deployment coordinates are derived from it.
+IMPORTANT: The artifact ids must stay exactly as above. Each runtime jar's descriptor names its deployment artifact, and Quarkus resolves the deployment module from it at augmentation time. Renaming a module without updating the other breaks every consumer at build time, not at runtime. Each id is the `artifactId` of its module `pom.xml`. The `extension-descriptor` configuration of each runtime `pom.xml` names its deployment artifact, so change both together.
 
 == The release workflow
 
 `.github/workflows/release.yml` publishes to the https://central.sonatype.com[Central Portal]. It runs when a `v*` tag is pushed, and can also be dispatched by hand from `master` only.
 
-. It refuses a `-SNAPSHOT` version, and on a tag push refuses a tag that does not match the `version` in `build.gradle`. Set the version first, commit, then tag: `git tag v{project-version} && git push origin v{project-version}`.
-. It runs the full build and the integration tests, with MinIO so the S3 store suites run rather than skip.
-. It signs every jar and POM and lays the five artifacts out as a Portal bundle (`build/staging-deploy`, zipped to `build/central-bundle.zip`, also kept as a workflow artifact for 30 days).
+. It refuses a `-SNAPSHOT` version, and on a tag push refuses a tag that does not match the `version` in the root `pom.xml`. Set the version first, commit, then tag: `git tag v{project-version} && git push origin v{project-version}`.
+. It runs the full build and the integration tests. An Adobe S3Mock server lets the S3 store suites run rather than skip.
+. It signs every jar and POM and lays the five artifacts out as a Portal bundle (`target/staging-deploy`, zipped to `target/central-bundle.zip`, also kept as a workflow artifact for 30 days).
 . It uploads the bundle and polls the Portal until the deployment is validated or fails.
 . On a tag it creates the GitHub release with generated notes.
 
@@ -52,7 +52,7 @@ IMPORTANT: The artifact ids must stay exactly as above. Each runtime jar's descr
 | A Central Portal user token (Portal → View Account → Generate User Token), not the account password. The `org.sitenetsoft` namespace must be verified on the Portal for the token's account.
 |===
 
-Nothing in the build stores credentials; local builds need none, since signing is skipped when no key is present and for `-SNAPSHOT` versions.
+Nothing in the build stores credentials. Local builds need none: only `-DperformRelease=true` signs, and it reads the key from `MAVEN_GPG_KEY` and `MAVEN_GPG_PASSPHRASE`.
 
 === Publishing type
 
@@ -62,7 +62,7 @@ A tag push uploads with `publishingType=USER_MANAGED`: the deployment stops at *
 
 [source,bash]
 ----
-./gradlew publishToMavenLocal
+./mvnw install -DskipTests
 ----
 
 This writes all five artifacts to `~/.m2/repository/org/sitenetsoft/`. Then build a sample application against the local repository, declaring only `org.sitenetsoft:quarkus-tus:{project-version}` (and the client if you use it), to confirm the extension resolves, augments, and that your code compiles against the SPI. That is the check that catches an artifact id or descriptor mistake before a consumer does.
@@ -71,8 +71,8 @@ To inspect the exact bundle the workflow would upload, without credentials:
 
 [source,bash]
 ----
-./gradlew publishAllPublicationsToStagingRepository
-find build/staging-deploy -type f | sort
+./mvnw deploy -DskipTests -DperformRelease=true -DaltDeploymentRepository=staging::file:target/staging-deploy
+find target/staging-deploy -type f | sort
 ----
 
 == Documentation site
