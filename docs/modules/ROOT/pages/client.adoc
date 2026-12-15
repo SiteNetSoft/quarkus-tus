@@ -168,7 +168,7 @@ These are typed, synchronous failures -- never a silent fallback to a slower or 
 
 Setting `checksumAlgorithm` (per-request or via `quarkus.tus.client.checksum-algorithm`) makes the client digest each chunk and send it as `Upload-Checksum` on the PATCH that carries it, so the server can reject a corrupted chunk before it's persisted.
 
-Because the TUS checksum extension puts the digest in a request header rather than a trailer, the digest has to be known before the PATCH is sent. The client collects each chunk into one `Buffer` bounded at `chunkSize` before digesting and sending it -- a deliberate, bounded buffer (one chunk's worth, never the whole upload), not accidental whole-upload buffering. Keep `chunkSize` sized accordingly if checksum is enabled for very large uploads.
+Because the TUS checksum extension puts the digest in a request header rather than a trailer, the digest has to be known before the PATCH is sent. The client cannot send `Upload-Checksum` as a trailer yet. The Vert.x HTTP client can send request trailers only from Vert.x 5.3. See xref:configuration.adoc#checksum-trailers[Checksum Trailers]. The client collects each chunk into one `Buffer` bounded at `chunkSize` before digesting and sending it -- a deliberate, bounded buffer (one chunk's worth, never the whole upload), not accidental whole-upload buffering. Keep `chunkSize` sized accordingly if checksum is enabled for very large uploads.
 
 == Defer-Length
 
