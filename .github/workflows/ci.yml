@@ -70,9 +70,22 @@ jobs:
         id: maven-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: maven-pinned-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-pinned-
+
+      # Maven Central sometimes refuses the wrapper's Maven download on GitHub runners.
+      - name: Download Maven
+        run: |
+          for i in 1 2 3 4 5; do
+            ./mvnw -B -q --version && exit 0
+            echo "Maven download failed (attempt $i), retrying in 15 s"
+            sleep 15
+          done
+          echo "::error::The Maven wrapper could not download Maven after 5 attempts"
+          exit 1
 
       # Unit tests, the @QuarkusTest classes and the *IT classes against the packaged JAR.
       - name: Build with Maven
@@ -114,7 +127,9 @@ jobs:
           && steps.maven-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: maven-pinned-${{ hashFiles('**/pom.xml') }}
 
       - name: Upload coverage reports
@@ -155,9 +170,22 @@ jobs:
       - name: Restore the Maven repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: maven-pinned-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-pinned-
+
+      # Maven Central sometimes refuses the wrapper's Maven download on GitHub runners.
+      - name: Download Maven
+        run: |
+          for i in 1 2 3 4 5; do
+            ./mvnw -B -q --version && exit 0
+            echo "Maven download failed (attempt $i), retrying in 15 s"
+            sleep 15
+          done
+          echo "::error::The Maven wrapper could not download Maven after 5 attempts"
+          exit 1
 
       # Builds the native image and runs the *IT classes against it; the JVM tests of
       # integration-tests already ran in the build job. The image is built in the Mandrel builder
@@ -179,7 +207,9 @@ jobs:
       - name: Restore the Maven repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: maven-pinned-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-pinned-
 
@@ -195,6 +225,17 @@ jobs:
           gh release download "$tag" --repo quarkusio/quarkus-ecosystem-ci --pattern maven-repo.tar.gz --dir "$RUNNER_TEMP"
           mkdir -p ~/.m2/repository
           tar xzf "$RUNNER_TEMP/maven-repo.tar.gz" -C ~/.m2/repository
+
+      # Maven Central sometimes refuses the wrapper's Maven download on GitHub runners.
+      - name: Download Maven
+        run: |
+          for i in 1 2 3 4 5; do
+            ./mvnw -B -q --version && exit 0
+            echo "Maven download failed (attempt $i), retrying in 15 s"
+            sleep 15
+          done
+          echo "::error::The Maven wrapper could not download Maven after 5 attempts"
+          exit 1
 
       - name: Build with Maven against Quarkus main
         run: ./mvnw -B clean install -Dno-format -Dquarkus.version=999-SNAPSHOT
@@ -247,11 +288,24 @@ jobs:
         id: maven-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: maven-quarkus-${{ matrix.quarkus }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
             maven-quarkus-${{ matrix.quarkus }}-
             maven-pinned-
+
+      # Maven Central sometimes refuses the wrapper's Maven download on GitHub runners.
+      - name: Download Maven
+        run: |
+          for i in 1 2 3 4 5; do
+            ./mvnw -B -q --version && exit 0
+            echo "Maven download failed (attempt $i), retrying in 15 s"
+            sleep 15
+          done
+          echo "::error::The Maven wrapper could not download Maven after 5 attempts"
+          exit 1
 
       - name: Build with Maven against Quarkus ${{ matrix.quarkus }}
         run: ./mvnw -B clean install -Dno-format -Dquarkus.version=${{ matrix.quarkus }}
@@ -267,5 +321,7 @@ jobs:
           && steps.maven-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: maven-quarkus-${{ matrix.quarkus }}-${{ hashFiles('**/pom.xml') }}
