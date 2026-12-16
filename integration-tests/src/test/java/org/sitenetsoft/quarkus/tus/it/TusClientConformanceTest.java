@@ -119,12 +119,11 @@ class TusClientConformanceTest {
         TusClient client = newClient(TusClientOptions.builder(baseUrl())
                 .chunkSize(1024)
                 .maxRetries(3)
-                .retryBackoff(Duration.ofMillis(10))
-                .retryBackoffMax(Duration.ofMillis(50))
-                // The simulated break just stops writing mid-body without resetting the
-                // connection, so nothing signals failure at the HTTP layer on its own; a request
-                // timeout is what turns that hang into the retryable failure this test is after.
-                .requestTimeout(Duration.ofSeconds(2)));
+                // The client resets the request the moment its body fails. The server needs a
+                // moment to see the reset and release the upload's lock; a retry before that
+                // gets a 423, so the backoff leaves it that moment.
+                .retryBackoff(Duration.ofMillis(200))
+                .retryBackoffMax(Duration.ofSeconds(1)));
         TusUploadResult result = client.upload(TusUploadRequest.builder(flaky).build())
                 .await().atMost(Duration.ofSeconds(30));
 
