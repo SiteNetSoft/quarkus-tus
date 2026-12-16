@@ -51,7 +51,7 @@
     <jdk.min.version>25</jdk.min.version>
     <quarkus.version>4.0.2</quarkus.version>
     <aws-sdk.version>2.60.4</aws-sdk.version>
-    <jacoco.version>0.8.15</jacoco.version>
+    <jacoco.version>0.8.16</jacoco.version>
     <!-- 512m is the Gradle default for test JVMs; TusStreamingMemoryTest depends on a heap below 800m. -->
     <test.argLine>-Xmx512m -Djava.util.logging.manager=org.jboss.logmanager.LogManager</test.argLine>
     <!-- empty default so @{argLine} resolves where JaCoCo does not set it -->
