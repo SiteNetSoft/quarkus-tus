@@ -12,7 +12,7 @@ A [Quarkus](https://quarkus.io/) extension implementing the [TUS resumable uploa
 - Optional SSE (Server-Sent Events) for real-time upload progress
 - Optional authentication filter
 - Checksum validation (SHA-1, MD5, SHA-256)
-- Automatic expiration of incomplete uploads
+- Automatic expiration of uploads, complete or not, and removal of stale incomplete ones
 
 ## Getting Started
 
@@ -49,7 +49,7 @@ quarkus.tus.max-size=1073741824
 # Upload storage directory (default: ${java.io.tmpdir}/quarkus-tus-uploads)
 quarkus.tus.store.local.upload-dir=/var/uploads
 
-# Expiration for incomplete uploads in hours (default: 24)
+# Hours after creation at which an upload expires, complete or not (default: 24)
 quarkus.tus.expiration-hours=48
 ```
 

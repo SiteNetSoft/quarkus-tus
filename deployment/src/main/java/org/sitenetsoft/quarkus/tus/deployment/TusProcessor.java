@@ -12,6 +12,7 @@ import org.sitenetsoft.quarkus.tus.runtime.UploadConcatenator;
 import org.sitenetsoft.quarkus.tus.runtime.UploadEvents;
 import org.sitenetsoft.quarkus.tus.runtime.UploadExpirationScheduler;
 import org.sitenetsoft.quarkus.tus.runtime.UploadProgressService;
+import org.sitenetsoft.quarkus.tus.runtime.UploadStoreStartup;
 import org.sitenetsoft.quarkus.tus.runtime.UploadWriter;
 import org.sitenetsoft.quarkus.tus.runtime.auth.TusAuthFilter;
 import org.sitenetsoft.quarkus.tus.runtime.config.TusBuildTimeConfig;
@@ -127,6 +128,7 @@ class TusProcessor {
                         LocalFileUploadStore.class,
                         UploadProgressService.class,
                         UploadExpirationScheduler.class,
+                        UploadStoreStartup.class,
                         TusRateLimitService.class)
                 .build();
     }

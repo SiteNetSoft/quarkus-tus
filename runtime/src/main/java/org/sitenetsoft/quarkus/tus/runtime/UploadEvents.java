@@ -56,9 +56,13 @@ public class UploadEvents {
         uploadCreatedEvent.fire(new TusUploadCreatedEvent(uploadId, size, deferredLength, partial, metadata));
     }
 
-    /** A deferred length became known, so progress has something to measure against. */
-    public void lengthKnown(String uploadId, long length) {
+    /**
+     * A deferred length became known, so progress has something to measure against. The
+     * {@code offset} bytes that arrived while the length was deferred count as uploaded.
+     */
+    public void lengthKnown(String uploadId, long length, long offset) {
         uploadProgressService.startUpload(uploadId, length);
+        uploadProgressService.updateProgress(uploadId, offset);
     }
 
     /**

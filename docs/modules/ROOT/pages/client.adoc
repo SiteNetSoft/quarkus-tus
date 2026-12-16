@@ -317,7 +317,7 @@ All client configuration is under the `quarkus.tus.client` prefix, and every pro
 | `quarkus.tus.client.max-retries`
 | `int`
 | `3`
-| Maximum number of retry attempts for a failed chunk before giving up, per upload.
+| Maximum number of consecutive failed attempts before the upload gives up. A chunk that succeeds resets the count.
 
 | `quarkus.tus.client.retry-backoff`
 | `Duration`
