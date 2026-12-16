@@ -2,6 +2,7 @@ package org.sitenetsoft.quarkus.tus.deployment;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.sitenetsoft.quarkus.tus.runtime.TusMethodOverrideFilter;
 import org.sitenetsoft.quarkus.tus.runtime.TusResumableResponseFilter;
@@ -35,7 +36,9 @@ import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.AdditionalIndexedClassesBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
+import io.quarkus.deployment.metrics.MetricsCapabilityBuildItem;
 import io.quarkus.runtime.configuration.ConfigurationException;
+import io.quarkus.runtime.metrics.MetricsFactory;
 
 class TusProcessor {
 
@@ -134,8 +137,8 @@ class TusProcessor {
      * have the Micrometer extension — its event observers would fail to load.
      */
     @BuildStep
-    AdditionalBeanBuildItem tusMetrics(Capabilities capabilities) {
-        if (!capabilities.isPresent(Capability.METRICS)) {
+    AdditionalBeanBuildItem tusMetrics(Optional<MetricsCapabilityBuildItem> metrics) {
+        if (metrics.isEmpty() || !metrics.get().metricsSupported(MetricsFactory.MICROMETER)) {
             return new AdditionalBeanBuildItem.Builder().build();
         }
         return AdditionalBeanBuildItem.builder()
