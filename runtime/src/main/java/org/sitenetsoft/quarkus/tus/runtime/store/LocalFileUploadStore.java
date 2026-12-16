@@ -18,7 +18,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Reserve;
 import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
@@ -29,7 +31,6 @@ import org.sitenetsoft.quarkus.tus.runtime.spi.UploadNotFoundException;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStoreException;
 
-import io.quarkus.arc.DefaultBean;
 import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.buffer.Buffer;
@@ -40,12 +41,13 @@ import io.vertx.mutiny.core.Vertx;
 /**
  * The bundled store: uploads as files in a directory, records as JSON sidecars next to them.
  * <p>
- * A {@link DefaultBean}, so that an application's own {@link UploadStore} bean replaces it by
+ * A {@link Reserve} bean, so that an application's own {@link UploadStore} bean replaces it by
  * merely existing — a plain {@code @ApplicationScoped} implementation is enough, no
  * {@code @Alternative} and {@code @Priority} needed (though they still work).
  */
 @ApplicationScoped
-@DefaultBean
+@Reserve
+@Priority(0)
 public class LocalFileUploadStore implements UploadStore {
 
     private static final Logger LOG = Logger.getLogger(LocalFileUploadStore.class);
