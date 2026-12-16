@@ -2,9 +2,13 @@ package org.sitenetsoft.quarkus.tus.it;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -15,6 +19,8 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.sitenetsoft.quarkus.tus.runtime.model.UploadInfo;
 import org.sitenetsoft.quarkus.tus.runtime.spi.OffsetMismatchException;
 import org.sitenetsoft.quarkus.tus.runtime.spi.UploadStore;
@@ -146,6 +152,93 @@ class TusLockTimeoutTest {
         } finally {
             Stores.unlock(uploadStore, id);
             Stores.discard(uploadStore, id);
+        }
+    }
+
+    /**
+     * A concatenation copies the partials into the final upload under their locks, and on a
+     * multi-gigabyte upload the copy outlives the timeout. Nothing marks those locks as busy, so
+     * a second HEAD reclaimed them as stale and ran a second concatenation that truncated the
+     * final file under the first. The partial's file is a FIFO here, so opening it blocks for as
+     * long as the test wants.
+     */
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void concatenationLocksAreNotReclaimedWhileTheCopyRuns() throws Exception {
+        UploadInfo partialInfo = new UploadInfo();
+        partialInfo.setEntityLength(10L);
+        partialInfo.setOffset(10L);
+        partialInfo.setPartial(true);
+        String partial = Stores.create(uploadStore, partialInfo);
+        Path partialFile = Path.of(uploadDir, partial);
+        Files.delete(partialFile);
+        assertEquals(0, new ProcessBuilder("mkfifo", partialFile.toString()).start().waitFor());
+
+        UploadInfo finalInfo = new UploadInfo();
+        finalInfo.setEntityLength(10L);
+        finalInfo.setOffset(0L);
+        finalInfo.setFinalConcat(true);
+        finalInfo.setPartialIds(List.of(partial));
+        String fin = Stores.create(uploadStore, finalInfo);
+
+        assertTrue(Stores.lock(uploadStore, fin));
+        assertTrue(Stores.lock(uploadStore, partial));
+        boolean fed = false;
+        try {
+            CompletableFuture<Void> copy = uploadStore.concatenate(fin, List.of(partial))
+                    .subscribeAsCompletionStage();
+            Thread.sleep(1_400);
+            Stores.await(uploadStore.cleanupStaleLocks());
+            assertFalse(Stores.lock(uploadStore, fin), "the final's lock was reclaimed while its concatenation ran");
+            assertFalse(Stores.lock(uploadStore, partial), "a partial's lock was reclaimed while it was being copied");
+
+            // The open was what blocked; the copy itself then fails, since a FIFO cannot seek.
+            feed(partialFile);
+            fed = true;
+            assertThrows(ExecutionException.class, () -> copy.get(10, TimeUnit.SECONDS));
+
+            Thread.sleep(1_300);
+            assertTrue(Stores.lock(uploadStore, fin), "the final's lock stayed pinned after the concatenation ended");
+            Stores.unlock(uploadStore, fin);
+        } finally {
+            if (!fed) {
+                Thread feeder = new Thread(() -> feed(partialFile));
+                feeder.setDaemon(true);
+                feeder.start();
+            }
+            Stores.unlock(uploadStore, partial);
+            Stores.unlock(uploadStore, fin);
+            Stores.discard(uploadStore, partial);
+            Stores.discard(uploadStore, fin);
+        }
+    }
+
+    /**
+     * The stale-lock sweep removed an idle lock whose holder was still alive — running slow
+     * synchronous observers, say. The next request then took a fresh lock, and the first
+     * holder's late release freed it, so a third request got in alongside the second.
+     */
+    @Test
+    void aLateReleaseAfterTheSweepDoesNotFreeTheNextHoldersLock() throws Exception {
+        String id = newUpload();
+        try {
+            assertTrue(Stores.lock(uploadStore, id), "A takes the lock");
+            Thread.sleep(1_300);
+            Stores.await(uploadStore.cleanupStaleLocks());
+            assertTrue(Stores.lock(uploadStore, id), "B takes over the idle lock");
+            Stores.unlock(uploadStore, id); // A's late release
+            assertFalse(Stores.lock(uploadStore, id), "A's late release freed B's lock");
+            Stores.unlock(uploadStore, id); // B
+        } finally {
+            Stores.discard(uploadStore, id);
+        }
+    }
+
+    private static void feed(Path fifo) {
+        try (OutputStream out = Files.newOutputStream(fifo)) {
+            out.write(new byte[10]);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
