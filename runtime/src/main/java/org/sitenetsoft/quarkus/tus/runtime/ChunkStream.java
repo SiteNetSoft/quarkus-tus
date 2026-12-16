@@ -48,6 +48,11 @@ final class ChunkStream {
         this.multi = HttpServerRequest.newInstance(request).toMulti()
                 .onSubscription().invoke(() -> {
                     subscribed.set(true);
+                    // A connection that closed before anyone read the body reported it to no
+                    // one, and the stream would wait for bytes that never come.
+                    if (request.response().closed()) {
+                        throw new io.vertx.core.http.HttpClosedException("Connection was closed");
+                    }
                     if ("100-continue".equalsIgnoreCase(request.getHeader("Expect"))) {
                         request.response().writeContinue();
                     }

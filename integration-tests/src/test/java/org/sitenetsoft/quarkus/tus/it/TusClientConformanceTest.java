@@ -119,11 +119,10 @@ class TusClientConformanceTest {
         TusClient client = newClient(TusClientOptions.builder(baseUrl())
                 .chunkSize(1024)
                 .maxRetries(3)
-                // The client resets the request the moment its body fails. The server needs a
-                // moment to see the reset and release the upload's lock; a retry before that
-                // gets a 423, so the backoff leaves it that moment.
-                .retryBackoff(Duration.ofMillis(200))
-                .retryBackoffMax(Duration.ofSeconds(1)));
+                // The client ends the request the moment its body fails, and the server releases
+                // the upload's lock as soon as it sees that, so a short backoff is enough.
+                .retryBackoff(Duration.ofMillis(10))
+                .retryBackoffMax(Duration.ofMillis(50)));
         TusUploadResult result = client.upload(TusUploadRequest.builder(flaky).build())
                 .await().atMost(Duration.ofSeconds(30));
 
