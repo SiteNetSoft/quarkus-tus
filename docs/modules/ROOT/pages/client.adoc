@@ -140,9 +140,9 @@ If the relay is an `UploadStore` -- your server accepting uploads and this clien
 `UploadSource` abstracts where upload bytes come from. Two are built in:
 
 * `UploadSource.ofFile(vertx, path)` -- reads from a file on disk. Every `slice(offset)` call reopens the file, so it's fully re-readable from any offset: `replayable()` is `true`.
-* `UploadSource.oneShot(multi, declaredLength)` -- wraps a single already-in-flight `Multi<Buffer>`, e.g. bytes streaming in from an HTTP request body. It can be read exactly once, from offset zero: `replayable()` is `false`.
+* `UploadSource.oneShot(multi, declaredLength)` -- wraps a single already-in-flight `Multi<Buffer>`, e.g. bytes streaming in from an HTTP request body. It can be read exactly once, from offset zero: `replayable()` is `false`. If the stream ends before `declaredLength` bytes, the upload fails with a `TusClientException`. Pass `-1` when the length is not known.
 
-A custom `UploadSource` (database blob, another network stream, etc.) is free to report `replayable() == true` if `slice(offset)` genuinely produces correct, independent data on every call and from any offset -- that's what unlocks the features below.
+A custom `UploadSource` (database blob, another network stream, etc.) is free to report `replayable() == true` if `slice(offset)` genuinely produces correct, independent data on every call and from any offset -- that's what unlocks the features below. A source whose slice ends before its `length()` fails the upload with a `TusClientException`.
 
 === One-shot Degradation
 

@@ -721,6 +721,9 @@ public class TusClient {
                 private void finish() {
                     if (knownLength < 0) {
                         declareFinalLength();
+                    } else if (offset.get() != knownLength) {
+                        emitter.fail(new TusClientException("Upload source ended after " + offset.get()
+                                + " bytes, but declared " + knownLength));
                     } else {
                         emitter.complete(offset.get());
                     }

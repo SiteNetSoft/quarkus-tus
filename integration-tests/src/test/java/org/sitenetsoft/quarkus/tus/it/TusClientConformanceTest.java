@@ -28,6 +28,7 @@ import org.sitenetsoft.quarkus.tus.client.runtime.TusCreateOptions;
 import org.sitenetsoft.quarkus.tus.client.runtime.TusPatchOptions;
 import org.sitenetsoft.quarkus.tus.client.runtime.TusUploadRequest;
 import org.sitenetsoft.quarkus.tus.client.runtime.error.TusChecksumMismatchException;
+import org.sitenetsoft.quarkus.tus.client.runtime.error.TusClientException;
 import org.sitenetsoft.quarkus.tus.client.runtime.error.TusUploadNotFoundException;
 import org.sitenetsoft.quarkus.tus.client.runtime.model.TusServerCapabilities;
 import org.sitenetsoft.quarkus.tus.client.runtime.model.TusUpload;
@@ -118,12 +119,11 @@ class TusClientConformanceTest {
         TusClient client = newClient(TusClientOptions.builder(baseUrl())
                 .chunkSize(1024)
                 .maxRetries(3)
-                .retryBackoff(Duration.ofMillis(10))
-                .retryBackoffMax(Duration.ofMillis(50))
-                // The simulated break just stops writing mid-body without resetting the
-                // connection, so nothing signals failure at the HTTP layer on its own; a request
-                // timeout is what turns that hang into the retryable failure this test is after.
-                .requestTimeout(Duration.ofSeconds(2)));
+                // The client resets the request the moment its body fails. The server needs a
+                // moment to see the reset and release the upload's lock; a retry before that
+                // gets a 423, so the backoff leaves it that moment.
+                .retryBackoff(Duration.ofMillis(200))
+                .retryBackoffMax(Duration.ofSeconds(1)));
         TusUploadResult result = client.upload(TusUploadRequest.builder(flaky).build())
                 .await().atMost(Duration.ofSeconds(30));
 
@@ -218,6 +218,47 @@ class TusClientConformanceTest {
 
         long headOffset = client.protocol().offset(result.url()).await().atMost(Duration.ofSeconds(10));
         assertEquals(2500L, headOffset);
+    }
+
+    /**
+     * A one-shot source that ends before its declared length used to complete the upload as a
+     * success, with the server holding an unfinished upload the caller would never resume.
+     */
+    @Test
+    void oneShotSourceShorterThanItsDeclaredLengthFails() {
+        Multi<Buffer> body = Multi.createFrom().item(Buffer.buffer(randomBytes(60)));
+
+        TusClient client = newClient();
+        TusClientException failure = assertThrows(TusClientException.class,
+                () -> client.upload(TusUploadRequest.builder(UploadSource.oneShot(body, 100)).build())
+                        .await().atMost(Duration.ofSeconds(20)));
+        assertTrue(failure.getMessage().contains("60"), failure.getMessage());
+    }
+
+    /** The parallel path slices a replayable source; one that is shorter than it says must fail too. */
+    @Test
+    void parallelUploadOfAShortSourceFails() {
+        UploadSource shortSource = new UploadSource() {
+            @Override
+            public long length() {
+                return 2500;
+            }
+
+            @Override
+            public boolean replayable() {
+                return true;
+            }
+
+            @Override
+            public Multi<Buffer> slice(long from) {
+                return Multi.createFrom().item(Buffer.buffer(new byte[(int) Math.max(0, 2000 - from)]));
+            }
+        };
+
+        TusClient client = newClient(TusClientOptions.builder(baseUrl()).chunkSize(1024).parallelism(3));
+        assertThrows(TusClientException.class,
+                () -> client.upload(TusUploadRequest.builder(shortSource).build())
+                        .await().atMost(Duration.ofSeconds(30)));
     }
 
     @Test

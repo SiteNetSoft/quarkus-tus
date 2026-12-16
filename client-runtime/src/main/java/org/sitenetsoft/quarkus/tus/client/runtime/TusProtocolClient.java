@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.sitenetsoft.quarkus.tus.client.runtime.error.TusProtocolException;
 import org.sitenetsoft.quarkus.tus.client.runtime.model.TusServerCapabilities;
@@ -156,7 +157,16 @@ public class TusProtocolClient {
                         } else {
                             req.putHeader("Transfer-Encoding", "chunked");
                         }
-                        return req.send(body);
+                        // A failed body leaves the request half-sent, and the server then waits
+                        // for the rest until its idle timeout. Reset it, and fail with the body's
+                        // own failure.
+                        AtomicReference<Throwable> bodyFailure = new AtomicReference<>();
+                        Multi<io.vertx.core.buffer.Buffer> guarded = body.onFailure().invoke(e -> {
+                            bodyFailure.set(e);
+                            req.resetAndForget(0, e);
+                        });
+                        return req.send(guarded)
+                                .onFailure().transform(e -> bodyFailure.get() != null ? bodyFailure.get() : e);
                     }
                     return req.send();
                 })
