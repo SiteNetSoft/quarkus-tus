@@ -91,7 +91,7 @@ Fired at most once per upload. The event is latched on the upload's state and th
 
 === TusUploadTerminatedEvent
 
-Fired when an upload is deleted via DELETE.
+Fired when an upload is deleted via DELETE. A DELETE of an upload that does not exist gets a 404 and fires no event.
 
 [cols="1,1,2"]
 |===
@@ -180,7 +180,7 @@ NOTE: When using `@ObservesAsync`, the event must be fired with `event.fireAsync
 
 == Parsing Upload Metadata
 
-The `metadata` field in events contains the raw `Upload-Metadata` header value. TUS metadata is formatted as comma-separated key-value pairs where values are Base64-encoded:
+The `metadata` field in events contains the raw `Upload-Metadata` header value. TUS metadata is formatted as comma-separated key-value pairs where values are Base64-encoded. A key is printable ASCII without spaces or commas, up to 64 characters:
 
 [source]
 ----
