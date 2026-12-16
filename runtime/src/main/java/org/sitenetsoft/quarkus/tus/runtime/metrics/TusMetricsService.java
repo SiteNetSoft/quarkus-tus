@@ -18,8 +18,8 @@ public class TusMetricsService {
     Instance<MeterRegistry> registryInstance;
 
     public void onCreated(@Observes TusUploadCreatedEvent event) {
-        ifPresent(registry -> Counter.builder("tus.uploads.created")
-                .description("Total uploads created")
+        ifPresent(registry -> Counter.builder("tus.uploads.started")
+                .description("Total uploads started")
                 .register(registry)
                 .increment());
     }

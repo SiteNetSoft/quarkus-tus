@@ -137,6 +137,7 @@ Runtime properties can be overridden at startup via `application.properties`, en
 | Nothing beyond the base contract; every store gets these from the framework.
 |===
 
+[#checksum-trailers]
 == Checksum Trailers
 
 The `checksum-trailer` extension lets a client send `Upload-Checksum` as an HTTP trailer, after the
