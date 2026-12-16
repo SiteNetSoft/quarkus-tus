@@ -150,7 +150,7 @@ public class LocalFileUploadStore implements UploadStore {
             Files.writeString(tmpFile, info.toJson(), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
             Files.move(tmpFile, metaFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            LOG.warnf(e, "Failed to persist metadata for upload %s", id);
+            throw new UploadStoreException("Failed to persist the record of upload " + id, e);
         }
     }
 
@@ -272,8 +272,13 @@ public class LocalFileUploadStore implements UploadStore {
             } catch (IOException e) {
                 throw new UploadStoreException("Failed to create upload file for " + id, e);
             }
+            try {
+                persistMetadata(id, info);
+            } catch (UploadStoreException e) {
+                Files.deleteIfExists(file);
+                throw e;
+            }
             uploads.put(id, info);
-            persistMetadata(id, info);
             return id;
         });
     }
@@ -283,9 +288,9 @@ public class LocalFileUploadStore implements UploadStore {
         if (!uploads.containsKey(id)) {
             return Uni.createFrom().voidItem();
         }
-        uploads.put(id, info);
         return blocking(() -> {
             persistMetadata(id, info);
+            uploads.put(id, info);
             return null;
         });
     }
@@ -424,9 +429,16 @@ public class LocalFileUploadStore implements UploadStore {
                 LOG.warnf("Upload %s was discarded during a write; discarding its result", id);
                 return null;
             }
+            Instant lastActivity = info.getLastActivity();
             info.setOffset(offset + bytesStaged);
             info.setLastActivity(Instant.now());
-            persistMetadata(id, info);
+            try {
+                persistMetadata(id, info);
+            } catch (UploadStoreException e) {
+                info.setOffset(offset);
+                info.setLastActivity(lastActivity);
+                throw e;
+            }
             return null;
         }, false).replaceWithVoid();
     }
@@ -519,11 +531,22 @@ public class LocalFileUploadStore implements UploadStore {
                         .collect().last()
                         .eventually(out::close))
                 .flatMap(v -> vertx.executeBlocking(() -> {
+                    long offset = finalInfo.getOffset();
+                    List<String> partialIds = finalInfo.getPartialIds();
+                    Instant lastActivity = finalInfo.getLastActivity();
                     finalInfo.setOffset(finalInfo.getEntityLength());
                     finalInfo.setFinalConcat(false);
                     finalInfo.setPartialIds(null);
                     finalInfo.setLastActivity(Instant.now());
-                    persistMetadata(finalId, finalInfo);
+                    try {
+                        persistMetadata(finalId, finalInfo);
+                    } catch (UploadStoreException e) {
+                        finalInfo.setOffset(offset);
+                        finalInfo.setFinalConcat(true);
+                        finalInfo.setPartialIds(partialIds);
+                        finalInfo.setLastActivity(lastActivity);
+                        throw e;
+                    }
                     return null;
                 }, false))
                 .replaceWithVoid()

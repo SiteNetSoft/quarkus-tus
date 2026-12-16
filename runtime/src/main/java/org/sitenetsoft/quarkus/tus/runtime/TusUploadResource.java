@@ -608,7 +608,7 @@ public class TusUploadResource {
                 stillDeferred = uploadStore.updateUploadInfo(uploadID, info)
                         .emitOn(Infrastructure.getDefaultWorkerPool())
                         .invoke(() -> {
-                            events.lengthKnown(uploadID, uploadLength);
+                            events.lengthKnown(uploadID, uploadLength, info.getOffset());
                             LOG.infof("Set deferred length for upload %s to %d", uploadID, uploadLength);
                             // The declaring PATCH itself may carry no data (data-first,
                             // declare-last): all the bytes already landed while the length was
