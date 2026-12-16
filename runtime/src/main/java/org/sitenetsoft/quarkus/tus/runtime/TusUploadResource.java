@@ -219,7 +219,7 @@ public class TusUploadResource {
         String currentUserId = getCurrentUserId(securityContext);
 
         if (concatHeader.startsWith("final;")) {
-            return createFinalConcat(uploadConcat, uploadMetadata, currentUserId);
+            return createFinalConcat(uploadConcat, uploadMetadata, currentUserId, uploadUrl(routingContext, ""));
         }
 
         if (uploadMetadata != null && TusUtils.parseMetadata(uploadMetadata).isEmpty()) {
@@ -279,7 +279,7 @@ public class TusUploadResource {
             events.uploadCompleted(uploadId, info);
         }
 
-        String location = TUS_PATH + "/" + uploadId;
+        String location = uploadUrl(routingContext, uploadId);
         String expires = expiresHeader(info);
 
         // Without a Content-Length, HTTP/1.1 announces a body with Transfer-Encoding: chunked;
@@ -342,10 +342,23 @@ public class TusUploadResource {
         return builder.build();
     }
 
+    /**
+     * The URL path of upload {@code uploadId}, built from the creation request's own path so
+     * that it carries {@code quarkus.http.root-path} and {@code quarkus.rest.path}.
+     */
+    private static String uploadUrl(RoutingContext routingContext, String uploadId) {
+        String collection = routingContext.request().path();
+        int end = collection.length();
+        while (end > 0 && collection.charAt(end - 1) == '/') {
+            end--;
+        }
+        return collection.substring(0, end) + "/" + uploadId;
+    }
+
     // ---------- Concatenation ----------
 
     private Uni<Response> createFinalConcat(String uploadConcatHeader, String uploadMetadata,
-            String currentUserId) {
+            String currentUserId, String collectionUrl) {
         String[] parts = uploadConcatHeader.substring("final;".length()).trim().split(" ");
         if (parts.length < 1 || (parts.length == 1 && parts[0].isEmpty())) {
             return Uni.createFrom().item(tus(BAD_REQUEST)
@@ -418,7 +431,7 @@ public class TusUploadResource {
                                 if (finalId == null) {
                                     return Uni.createFrom().item(tus(INTERNAL_SERVER_ERROR).build());
                                 }
-                                Response created = tus(CREATED).header("Location", TUS_PATH + "/" + finalId).build();
+                                Response created = tus(CREATED).header("Location", collectionUrl + finalId).build();
                                 if (!ready) {
                                     return Uni.createFrom().item(created);
                                 }

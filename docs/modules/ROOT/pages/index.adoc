@@ -95,7 +95,7 @@ curl -X POST http://localhost:8080/tus \
   -i
 ----
 
-The response includes a `Location` header with the upload URL:
+The response includes a `Location` header with the upload URL. If you set `quarkus.http.root-path` or `quarkus.rest.path`, the URL starts with that prefix:
 
 [source]
 ----
