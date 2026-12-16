@@ -546,15 +546,134 @@ class TusEdgeCaseTest {
         assertEquals(204, status, "the hung-up PATCH still holds the upload's lock");
     }
 
-    // ---- Delete on non-existent upload is idempotent ----
+    // ---- Delete on a missing upload ----
 
+    /** There is nothing to terminate, so no terminated event may fire. */
     @Test
-    void testDeleteNonExistentUploadReturns204() {
+    void testDeleteNonExistentUploadReturns404() {
         given()
                 .header("Tus-Resumable", "1.0.0")
                 .when().delete("/tus/00000000-0000-0000-0000-000000000099")
                 .then()
-                .statusCode(204);
+                .statusCode(404);
+        assertTrue(observer.terminatedEvents.isEmpty(), "a terminated event fired for an upload that never existed");
+    }
+
+    // ---- Final concatenation ----
+
+    @Test
+    void testFinalConcatenationWithInvalidMetadataReturns400() {
+        String a = given()
+                .header("Tus-Resumable", "1.0.0")
+                .header("Upload-Length", "4")
+                .header("Upload-Concat", "partial")
+                .when().post("/tus")
+                .then().statusCode(201)
+                .extract().header("Location");
+        given()
+                .header("Tus-Resumable", "1.0.0")
+                .header("Upload-Concat", "final;" + a)
+                .header("Upload-Metadata", "filename !!!not-base64!!!")
+                .when().post("/tus")
+                .then()
+                .statusCode(400);
+    }
+
+    /** The spec: a HEAD on a final upload whose concatenation has not finished sends no Upload-Offset. */
+    @Test
+    void testHeadOnUnfinishedFinalConcatenationOmitsUploadOffset() {
+        String a = given()
+                .header("Tus-Resumable", "1.0.0")
+                .header("Upload-Length", "4")
+                .header("Upload-Concat", "partial")
+                .when().post("/tus")
+                .then().statusCode(201)
+                .extract().header("Location");
+        String fin = given()
+                .header("Tus-Resumable", "1.0.0")
+                .header("Upload-Concat", "final;" + a)
+                .when().post("/tus")
+                .then().statusCode(201)
+                .extract().header("Location");
+        var head = given()
+                .header("Tus-Resumable", "1.0.0")
+                .when().head(fin)
+                .then().statusCode(200)
+                .extract();
+        assertNull(head.header("Upload-Offset"), "an unfinished final upload must not report an offset");
+        assertEquals("4", head.header("Upload-Length"));
+    }
+
+    // ---- Metadata keys ----
+
+    /** The spec only forbids spaces and commas in a key, and asks for ASCII. */
+    @Test
+    void testMetadataKeysAllowWhatTheSpecAllows() {
+        given()
+                .header("Tus-Resumable", "1.0.0")
+                .header("Upload-Length", "4")
+                .header("Upload-Metadata", "file.type dGV4dC9wbGFpbg==,x:y,a+b/c dGVzdA==")
+                .when().post("/tus")
+                .then()
+                .statusCode(201);
+        given()
+                .header("Tus-Resumable", "1.0.0")
+                .header("Upload-Length", "4")
+                .header("Upload-Metadata", "caf\u00e9 dGVzdA==")
+                .when().post("/tus")
+                .then()
+                .statusCode(400);
+    }
+
+    // ---- An oversized body over HTTP/2 ----
+
+    /** HTTP/3 multiplexes like HTTP/2; the wire test below covers only HTTP/2 (h2c). */
+    @Test
+    void testOnlyHttp1ConnectionsAreClosedForAnOversizedBody() {
+        assertTrue(org.sitenetsoft.quarkus.tus.runtime.TusUtils.isMultiplexed(io.vertx.core.http.HttpVersion.HTTP_2));
+        assertTrue(org.sitenetsoft.quarkus.tus.runtime.TusUtils.isMultiplexed(io.vertx.core.http.HttpVersion.HTTP_3));
+        assertFalse(org.sitenetsoft.quarkus.tus.runtime.TusUtils.isMultiplexed(io.vertx.core.http.HttpVersion.HTTP_1_1));
+        assertFalse(org.sitenetsoft.quarkus.tus.runtime.TusUtils.isMultiplexed(io.vertx.core.http.HttpVersion.HTTP_1_0));
+    }
+
+    /**
+     * Rejecting a body larger than a chunk without reading it must not take the connection
+     * down on HTTP/2: other uploads may share it. Only the stream is reset.
+     */
+    @Test
+    void testOversizedBodyOverHttp2KeepsTheConnection() throws Exception {
+        String location = given()
+                .header("Tus-Resumable", "1.0.0")
+                .header("Upload-Length", "100000")
+                .when().post("/tus")
+                .then().statusCode(201)
+                .extract().header("Location");
+        long tooBig = tusRuntimeConfig.maxChunkSize() + 1;
+        io.vertx.mutiny.core.http.HttpClient client = vertx.createHttpClient(new io.vertx.core.http.HttpClientOptions()
+                .setProtocolVersion(io.vertx.core.http.HttpVersion.HTTP_2)
+                .setHttp2ClearTextUpgrade(false));
+        try {
+            java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
+            io.vertx.mutiny.core.http.HttpClientResponse rejected = client
+                    .request(io.vertx.core.http.HttpMethod.PATCH, io.restassured.RestAssured.port, "localhost", location)
+                    .flatMap(req -> {
+                        req.connection().closeHandler(() -> closed.set(true));
+                        req.putHeader("Tus-Resumable", "1.0.0");
+                        req.putHeader("Upload-Offset", "0");
+                        req.putHeader("Content-Type", "application/offset+octet-stream");
+                        req.putHeader("Content-Length", String.valueOf(tooBig));
+                        return req.write(io.vertx.core.buffer.Buffer.buffer(new byte[16]))
+                                .chain(() -> req.response());
+                    })
+                    .await().atMost(java.time.Duration.ofSeconds(10));
+            assertEquals(io.vertx.core.http.HttpVersion.HTTP_2, rejected.version(), "the test needs an h2c connection");
+            assertEquals(413, rejected.statusCode());
+
+            Thread.sleep(500);
+            assertFalse(closed.get(), "the whole HTTP/2 connection was closed to reject one stream");
+        } finally {
+            client.close().await().indefinitely();
+        }
     }
 
     // ---- Large metadata near header limit ----
@@ -639,7 +758,7 @@ class TusEdgeCaseTest {
     // ---- Multiple deletes on same upload ----
 
     @Test
-    void testDoubleDeleteIsIdempotent() {
+    void testSecondDeleteReturns404() {
         String location = createUpload(100);
 
         given()
@@ -652,7 +771,8 @@ class TusEdgeCaseTest {
                 .header("Tus-Resumable", "1.0.0")
                 .when().delete(location)
                 .then()
-                .statusCode(204);
+                .statusCode(404);
+        assertEquals(1, observer.terminatedEvents.size());
     }
 
     // ---- Negative upload offset ----

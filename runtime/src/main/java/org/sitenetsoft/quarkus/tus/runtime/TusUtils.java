@@ -37,6 +37,11 @@ public final class TusUtils {
                 || normalized.startsWith(TusUploadResource.TUS_PATH + "/");
     }
 
+    /** Whether the connection carries several requests at once, so closing it would end the others too. */
+    public static boolean isMultiplexed(io.vertx.core.http.HttpVersion version) {
+        return version == io.vertx.core.http.HttpVersion.HTTP_2 || version == io.vertx.core.http.HttpVersion.HTTP_3;
+    }
+
     public static Optional<ChecksumInfo> parseChecksumHeader(String headerValue) {
         if (headerValue == null)
             return Optional.empty();
@@ -62,7 +67,8 @@ public final class TusUtils {
     private static final int MAX_METADATA_FIELDS = 20;
     private static final int MAX_METADATA_KEY_LENGTH = 64;
     private static final int MAX_METADATA_VALUE_DECODED_LENGTH = 4096;
-    private static final Pattern METADATA_KEY_PATTERN = Pattern.compile("^[a-zA-Z0-9_-]+$");
+    /** The spec: not empty, no spaces, no commas, ASCII. Control characters are refused too. */
+    private static final Pattern METADATA_KEY_PATTERN = Pattern.compile("^[\\x21-\\x2B\\x2D-\\x7E]+$");
 
     /**
      * Parses and validates the Upload-Metadata header per TUS protocol spec.

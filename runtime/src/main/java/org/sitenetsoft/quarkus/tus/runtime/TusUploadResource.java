@@ -143,8 +143,11 @@ public class TusUploadResource {
 
     private Response headResponse(UploadInfo info) {
         Response.ResponseBuilder builder = tus(OK)
-                .header("Cache-Control", "no-store")
-                .header("Upload-Offset", Long.toString(info.getOffset()));
+                .header("Cache-Control", "no-store");
+        // The concatenation extension: no offset for a final upload until it is concatenated.
+        if (!info.isFinalConcat()) {
+            builder.header("Upload-Offset", Long.toString(info.getOffset()));
+        }
 
         if (info.getEntityLength() >= 0) {
             builder.header("Upload-Length", Long.toString(info.getEntityLength()));
@@ -218,12 +221,12 @@ public class TusUploadResource {
         boolean isDeferredLength = uploadDeferLength != null && uploadDeferLength == 1;
         String currentUserId = getCurrentUserId(securityContext);
 
-        if (concatHeader.startsWith("final;")) {
-            return createFinalConcat(uploadConcat, uploadMetadata, currentUserId, uploadUrl(routingContext, ""));
-        }
-
         if (uploadMetadata != null && TusUtils.parseMetadata(uploadMetadata).isEmpty()) {
             return Uni.createFrom().item(tus(BAD_REQUEST).entity("Invalid Upload-Metadata header").build());
+        }
+
+        if (concatHeader.startsWith("final;")) {
+            return createFinalConcat(uploadConcat, uploadMetadata, currentUserId, uploadUrl(routingContext, ""));
         }
 
         if (uploadLength == null && !isDeferredLength) {
@@ -744,8 +747,9 @@ public class TusUploadResource {
     /**
      * A request answered without its body having been read leaves that body paused in Vert.x,
      * and Vert.x does not drain it — a keep-alive connection would stall on the next request.
-     * Small rejected bodies are read and dropped; one larger than a chunk is not worth reading,
-     * so the connection is closed after the response instead.
+     * Small rejected bodies are read and dropped; one larger than a chunk is not worth reading.
+     * On HTTP/1.x the connection is then closed after the response. HTTP/2 and HTTP/3 carry other
+     * requests on the same connection, so there only the request's stream is reset.
      */
     private void discardUnreadBody(RoutingContext routingContext, Long contentLength, ChunkStream stream) {
         if (stream != null && stream.subscribed()) {
@@ -756,7 +760,12 @@ public class TusUploadResource {
             return;
         }
         if (contentLength != null && contentLength > tusRuntimeConfig.maxChunkSize()) {
-            routingContext.response().endHandler(v -> request.connection().close());
+            if (TusUtils.isMultiplexed(request.version())) {
+                // A reset with no error after a complete response tells the client to stop sending (RFC 9113, 8.1).
+                routingContext.response().endHandler(v -> routingContext.response().reset());
+            } else {
+                routingContext.response().endHandler(v -> request.connection().close());
+            }
             return;
         }
         request.handler(null);
@@ -788,15 +797,17 @@ public class TusUploadResource {
             if (infoOpt.isPresent() && isOwnershipDenied(infoOpt.get(), currentUserId)) {
                 return Uni.createFrom().item(tus(NOT_FOUND).build());
             }
-            // Deleting something that was never there stays idempotent, but a write holding the
-            // lock means the client should retry.
+            // A write holding the lock means the client should retry.
             return discard(uploadID)
                     .emitOn(Infrastructure.getDefaultWorkerPool())
                     .map(outcome -> {
                         if (outcome == Discard.LOCKED) {
                             return tus(423).entity("Upload is currently being processed").build();
                         }
-                        LOG.infof("UploadID %s deleted=%s", uploadID, outcome == Discard.REMOVED);
+                        if (outcome == Discard.ABSENT) {
+                            return tus(NOT_FOUND).build();
+                        }
+                        LOG.infof("UploadID %s deleted", uploadID);
                         events.uploadTerminated(uploadID);
                         return tus(NO_CONTENT).build();
                     });

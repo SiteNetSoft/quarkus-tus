@@ -114,6 +114,8 @@ curl -X HEAD http://localhost:8080/tus/final-... \
 # -> Upload-Concat: final;/tus/aaa-... /tus/bbb-... /tus/ccc-...
 ----
 
+Until the concatenation ends, a HEAD on the final upload sends no `Upload-Offset` header, as the concatenation extension requires.
+
 == JavaScript Client Example
 
 Using the official https://github.com/tus/tus-js-client[tus-js-client] with parallel uploads:

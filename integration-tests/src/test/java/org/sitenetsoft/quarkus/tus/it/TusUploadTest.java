@@ -2,6 +2,7 @@ package org.sitenetsoft.quarkus.tus.it;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.CoreMatchers.notNullValue;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Instant;
@@ -317,13 +318,13 @@ class TusUploadTest extends TusUploadTestBase {
                 .header("Location", notNullValue())
                 .extract().header("Location");
 
-        // HEAD on final should show offset=0 (unfinished)
+        // HEAD on an unfinished final sends no offset
         given()
                 .header("Tus-Resumable", "1.0.0")
                 .when().head(finalLocation)
                 .then()
                 .statusCode(200)
-                .header("Upload-Offset", "0");
+                .header("Upload-Offset", nullValue());
 
         // Now complete the second partial
         uploadData(loc2, data2, 0);
