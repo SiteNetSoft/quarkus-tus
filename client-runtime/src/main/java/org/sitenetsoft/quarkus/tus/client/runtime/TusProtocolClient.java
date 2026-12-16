@@ -158,12 +158,17 @@ public class TusProtocolClient {
                             req.putHeader("Transfer-Encoding", "chunked");
                         }
                         // A failed body leaves the request half-sent, and the server then waits
-                        // for the rest until its idle timeout. Reset it, and fail with the body's
-                        // own failure.
+                        // for the rest until its idle timeout. End the request, and fail with the
+                        // body's own failure. On HTTP/1.x a reset does not reliably reach the
+                        // server, so the connection is closed; on HTTP/2 the stream is reset.
                         AtomicReference<Throwable> bodyFailure = new AtomicReference<>();
                         Multi<io.vertx.core.buffer.Buffer> guarded = body.onFailure().invoke(e -> {
                             bodyFailure.set(e);
-                            req.resetAndForget(0, e);
+                            if (req.version() == io.vertx.core.http.HttpVersion.HTTP_2) {
+                                req.resetAndForget(0, e);
+                            } else {
+                                req.connection().closeAndForget();
+                            }
                         });
                         return req.send(guarded)
                                 .onFailure().transform(e -> bodyFailure.get() != null ? bodyFailure.get() : e);

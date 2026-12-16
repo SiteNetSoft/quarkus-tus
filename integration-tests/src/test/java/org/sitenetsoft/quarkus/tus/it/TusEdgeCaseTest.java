@@ -511,6 +511,41 @@ class TusEdgeCaseTest {
         }
     }
 
+    // ---- A client that hangs up before its body is read ----
+
+    /**
+     * A client that sends a PATCH's headers and hangs up before the server reads the body
+     * reported its close to no one. The PATCH then waited forever for the body, holding the
+     * upload's lock until the lock timeout.
+     */
+    @Test
+    void testHangUpBeforeTheBodyIsReadReleasesTheLock() throws Exception {
+        String location = createUpload(100);
+        try (java.net.Socket socket = new java.net.Socket("localhost", io.restassured.RestAssured.port)) {
+            socket.getOutputStream().write(("PATCH " + location + " HTTP/1.1\r\n"
+                    + "Host: localhost\r\n"
+                    + "Tus-Resumable: 1.0.0\r\n"
+                    + "Upload-Offset: 0\r\n"
+                    + "Content-Type: application/offset+octet-stream\r\n"
+                    + "Content-Length: 10\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            socket.getOutputStream().flush();
+        }
+
+        long deadline = System.currentTimeMillis() + 3_000;
+        int status;
+        do {
+            Thread.sleep(50);
+            status = given()
+                    .header("Tus-Resumable", "1.0.0")
+                    .header("Upload-Offset", "0")
+                    .contentType("application/offset+octet-stream")
+                    .body(new byte[10])
+                    .when().patch(location)
+                    .then().extract().statusCode();
+        } while (status == 423 && System.currentTimeMillis() < deadline);
+        assertEquals(204, status, "the hung-up PATCH still holds the upload's lock");
+    }
+
     // ---- Delete on non-existent upload is idempotent ----
 
     @Test
