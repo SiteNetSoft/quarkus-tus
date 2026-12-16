@@ -59,9 +59,22 @@ jobs:
       - name: Restore the Maven repository
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.m2/repository
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
           key: maven-pinned-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-pinned-
+
+      # Maven Central sometimes refuses the wrapper's Maven download on GitHub runners.
+      - name: Download Maven
+        run: |
+          for i in 1 2 3 4 5; do
+            ./mvnw -B -q --version && exit 0
+            echo "Maven download failed (attempt $i), retrying in 15 s"
+            sleep 15
+          done
+          echo "::error::The Maven wrapper could not download Maven after 5 attempts"
+          exit 1
 
       # Publishing 0.1.0 under a v0.2.0 tag produces artifacts nobody can find and a tag that
       # documents a lie. Neither the build nor the Portal would object, so check it here.
