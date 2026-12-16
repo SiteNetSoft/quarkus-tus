@@ -84,6 +84,8 @@ public class LocalFileUploadStore implements UploadStore {
         final AtomicInteger owedReleases;
         /** Stages running under this generation; a commit or abort cannot be theirs while one is. */
         final AtomicInteger stagesInFlight = new AtomicInteger();
+        /** Store operations that hold this lock and cannot stall, so it is never stale while one runs. */
+        final AtomicInteger pins = new AtomicInteger();
 
         Lock(long generation, long now, int owedReleases) {
             this.generation = generation;
@@ -500,7 +502,16 @@ public class LocalFileUploadStore implements UploadStore {
         OpenOptions writeOptions = new OpenOptions().setWrite(true).setCreate(true).setTruncateExisting(true);
         OpenOptions readOptions = new OpenOptions().setRead(true).setWrite(false).setCreate(false);
 
-        return vertx.fileSystem().open(finalFile.toString(), writeOptions)
+        // A copy of several gigabytes outlives the lock timeout without stalling; reclaiming the
+        // locks under it let a second concatenation truncate the final file under the first.
+        List<Lock> pinned = new ArrayList<>();
+
+        return Uni.createFrom().voidItem()
+                .invoke(() -> {
+                    pin(finalId, pinned);
+                    sourceIds.forEach(sourceId -> pin(sourceId, pinned));
+                })
+                .chain(() -> vertx.fileSystem().open(finalFile.toString(), writeOptions))
                 .flatMap(out -> Multi.createFrom().iterable(sources)
                         .onItem().transformToUniAndConcatenate(source -> vertx.fileSystem().open(source.toString(), readOptions)
                                 .flatMap(in -> in.pipe().endOnComplete(false).endOnFailure(false).to(out)
@@ -521,7 +532,19 @@ public class LocalFileUploadStore implements UploadStore {
                     return truncateStaged(finalId, 0).onFailure().recoverWithNull();
                 })
                 .onFailure().transform(e -> e instanceof UploadStoreException ? e
-                        : new UploadStoreException("Failed to concatenate into " + finalId, e));
+                        : new UploadStoreException("Failed to concatenate into " + finalId, e))
+                .eventually(() -> pinned.forEach(lock -> {
+                    lock.pins.decrementAndGet();
+                    lock.lastActivity = System.currentTimeMillis();
+                }));
+    }
+
+    private void pin(String id, List<Lock> pinned) {
+        Lock lock = activeLocks.get(id);
+        if (lock != null) {
+            lock.pins.incrementAndGet();
+            pinned.add(lock);
+        }
     }
 
     /**
@@ -585,7 +608,7 @@ public class LocalFileUploadStore implements UploadStore {
     }
 
     private boolean isStale(Lock lock, long now) {
-        return lockTimeoutMs > 0 && now - lock.lastActivity > lockTimeoutMs;
+        return lockTimeoutMs > 0 && lock.pins.get() == 0 && now - lock.lastActivity > lockTimeoutMs;
     }
 
     @Override
@@ -600,16 +623,18 @@ public class LocalFileUploadStore implements UploadStore {
     }
 
     /**
-     * Drops idle locks nobody will release. A stale lock with a stage still in flight is left
-     * alone: its holder is stalled, not dead, and will release once its stream ends — removing
-     * the entry now would let that release free whichever lock a later request holds by then.
-     * {@link #tryLock} reclaims such a lock on demand instead, with the release accounted for.
+     * Drops the idle locks of uploads that no longer exist. The lock of an upload that still
+     * exists is left alone even when idle: its holder may be alive and still owe its release
+     * (a stalled stream, slow synchronous observers), and removing the entry would let that
+     * release free whichever lock a later request holds by then. {@link #tryLock} reclaims such
+     * a lock on demand instead, with the owed release carried over.
      */
     @Override
     public Uni<Void> cleanupStaleLocks() {
         long now = System.currentTimeMillis();
         activeLocks.entrySet().removeIf(entry -> {
-            boolean stale = isStale(entry.getValue(), now) && entry.getValue().stagesInFlight.get() == 0;
+            boolean stale = !uploads.containsKey(entry.getKey()) && isStale(entry.getValue(), now)
+                    && entry.getValue().stagesInFlight.get() == 0;
             if (stale) {
                 LOG.warnf("Removing stale lock for upload %s (idle for %d ms)", entry.getKey(),
                         now - entry.getValue().lastActivity);
